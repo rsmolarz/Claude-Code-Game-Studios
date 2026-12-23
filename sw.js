@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Offline cache for OCTOMON 3D, so it plays from the iPad home screen with no internet.
 // Bump VERSION whenever a cached file changes; the old cache is deleted on activate.
-const VERSION = 'octomon-3d-v11';   // bumped: Asher's types and index, GOTCHA!, the peg leg, the bird, glowing eyes
+const VERSION = 'octomon-3d-v12';   // bumped: four regions, jobs (Ranger, fishing, cleanup), Santa Mech, Snowman Rage Monster, Jr.
 const FILES = [
   './',
   './index.html',
@@ -27,16 +27,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Cache first, network as a fallback; a page load with no cache hit falls back to index.html.
+// Network first, so a new version shows up the next time the game is opened online; the cache
+// is only the fallback for playing with no internet. (Cache first kept the iPad on an old version.)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).catch(() =>
-        req.mode === 'navigate' ? caches.match('./index.html') : Response.error()
-      );
-    })
+    fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) =>
+      hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });
