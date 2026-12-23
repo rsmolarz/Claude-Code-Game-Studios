@@ -393,6 +393,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 15</p>
   </div>
 </div>
 
@@ -1266,34 +1267,56 @@ function typeChips(d) {
 // Asher asked for the index pictures to be the Octomon's 3D forms, not emoji. Each model is
 // drawn once into a small picture with its own little renderer, then kept, so opening the
 // index stays quick. If anything goes wrong, the card falls back to the emoji.
-let picR = null;
+let picR = null, picRT = null;
 const picCache = new Map();
+const PIC = 160;
+// Draw with the game's own renderer into an off-screen target and read the pixels back. iPads
+// can refuse a second WebGL renderer, which left the battle and index pictures as emoji.
+function picFromMain(sc, cam) {
+  if (!picRT) { picRT = new THREE.WebGLRenderTarget(PIC, PIC); picRT.texture.colorSpace = THREE.SRGBColorSpace; }
+  const prevT = renderer.getRenderTarget(), prevA = renderer.getClearAlpha(), prevC = renderer.getClearColor(new THREE.Color());
+  const px = new Uint8Array(PIC * PIC * 4);
+  try {
+    renderer.setRenderTarget(picRT); renderer.setClearColor(0x000000, 0); renderer.clear();
+    renderer.render(sc, cam);
+    renderer.readRenderTargetPixels(picRT, 0, 0, PIC, PIC, px);
+  } finally { renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); }
+  let any = false; for (let i = 3; i < px.length; i += 4) if (px[i]) { any = true; break; }
+  if (!any) return null;                       // nothing came back: let the fallback try
+  const cv = document.createElement('canvas'); cv.width = cv.height = PIC;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(PIC, PIC);
+  for (let y = 0; y < PIC; y++) img.data.set(px.subarray((PIC - 1 - y) * PIC * 4, (PIC - y) * PIC * 4), y * PIC * 4);
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL('image/png');
+}
+function picFromOwn(sc, cam) {
+  if (!picR) {
+    picR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    picR.setPixelRatio(1); picR.setSize(PIC, PIC, false);
+    picR.outputColorSpace = THREE.SRGBColorSpace;
+    picR.setClearColor(0x000000, 0);
+  }
+  picR.render(sc, cam);
+  return picR.domElement.toDataURL('image/png');
+}
 function modelPic(id) {
   if (picCache.has(id)) return picCache.get(id);
   let url = null;
-  try {
-    if (MODELS[id]) {
-      if (!picR) {
-        picR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-        picR.setPixelRatio(1); picR.setSize(160, 160, false);
-        picR.outputColorSpace = THREE.SRGBColorSpace;
-        picR.setClearColor(0x000000, 0);
-      }
-      const sc = new THREE.Scene();
-      sc.add(new THREE.HemisphereLight(0xdff2ff, 0x3f7d3a, 1.4));
-      const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(2, 4, 5); sc.add(l);
-      const m = buildCreature(id, 1.3); m.rotation.y = -0.5; sc.add(m);
-      // frame each one to fill the picture, so a little Grasslet is as big as a Rage Monster
-      const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
-      const size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.y, size.z) * 0.62;
-      const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
-      const dist = r / Math.tan(15 * Math.PI / 180);
-      cam.position.set(c.x, c.y + r * 0.35, c.z + dist); cam.lookAt(c);
-      picR.render(sc, cam);
-      url = picR.domElement.toDataURL('image/png');
-    }
-  } catch (e) { url = null; }
-  picCache.set(id, url);
+  if (MODELS[id]) {
+    const sc = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight(0xdff2ff, 0x3f7d3a, 1.4));
+    const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(2, 4, 5); sc.add(l);
+    const m = buildCreature(id, 1.3); m.rotation.y = -0.5; sc.add(m);
+    // frame each one to fill the picture, so a little Grasslet is as big as a Rage Monster
+    const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
+    const size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.y, size.z) * 0.62;
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+    const dist = r / Math.tan(15 * Math.PI / 180);
+    cam.position.set(c.x, c.y + r * 0.35, c.z + dist); cam.lookAt(c);
+    try { url = picFromMain(sc, cam); } catch (e) { url = null; }
+    if (!url) { try { url = picFromOwn(sc, cam); } catch (e) { url = null; } }
+  }
+  if (url) picCache.set(id, url);              // a failure is not remembered, so it can try again
   return url;
 }
 function picHtml(d) {
