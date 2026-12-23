@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Offline cache for OCTOMON 3D, so it plays from the iPad home screen with no internet.
 // Bump VERSION whenever a cached file changes; the old cache is deleted on activate.
-const VERSION = 'octomon-3d-v16';   // bumped: no zooming on iPad
+const VERSION = 'octomon-3d-v17';   // bumped: no zooming on iPad
 const FILES = [
   './',
   './index.html',
@@ -33,7 +33,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(req).then((res) => {
+    // no-cache: ask the server every time, so the browser's own 10-minute cache can't hand back an old game
+    fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) =>
