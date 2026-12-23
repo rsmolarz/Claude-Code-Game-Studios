@@ -1,31 +1,3 @@
-  // Mr. Flyer, rebuilt as a proper bird: feathers, a beak, and wings that flap.
-  flyer: [
-    [0, .64, 0, .34, .56, .30, '#7a5a3c'],                     // body
-    [0, .56, .17, .22, .36, .05, '#e8d6b4'],                   // pale chest
-    // rows of feathers down the back, each row a little shorter — this is the "feathers" bit
-    [0, .84, -.15, .32, .10, .06, '#5e4126'], [0, .73, -.17, .28, .10, .06, '#6b4b2d'],
-    [0, .62, -.18, .24, .10, .06, '#5e4126'], [0, .51, -.17, .20, .10, .06, '#6b4b2d'],
-    [0, 1.02, 0, .30, .28, .28, '#8a6743'],                    // head
-    [0, 1.16, 0, .28, .08, .24, '#5e4126'],                    // crown of dark feathers
-    [-.09, 1.11, -.09, .08, .09, .08, '#5e4126'], [.09, 1.11, -.09, .08, .09, .08, '#5e4126'],
-    [-.08, 1.05, .14, .10, .10, .04, '#f4efe2'], [.08, 1.05, .14, .10, .10, .04, '#f4efe2'], // eyes
-    [-.08, 1.05, .16, .055, .055, .04, '#14202e'], [.08, 1.05, .16, .055, .055, .04, '#14202e'],
-    [0, .98, .17, .11, .09, .10, '#f2a63b'],                   // the beak Asher asked for,
-    [0, .945, .24, .07, .06, .08, '#d8821f'],                  // hooked down at the tip
-    [-.08, .22, .03, .07, .22, .07, '#d8821f'], [.08, .22, .03, .07, .22, .07, '#d8821f'], // legs
-    [-.08, .06, .06, .13, .10, .28, '#f2a63b'], [.08, .06, .06, .13, .10, .28, '#f2a63b'], // talons
-    [0, .40, -.26, .18, .12, .24, '#6b4b2d'],                  // tail feathers
-    [0, .36, -.40, .14, .08, .20, '#5e4126'],
-    // the wings: four feather rows each, in their own group so they can flap
-    [-.38, .80, .02, .36, .12, .24, '#6b4b2d', 'wingL'],
-    [-.44, .70, 0, .40, .11, .21, '#7a5a3c', 'wingL'],
-    [-.48, .60, -.03, .38, .10, .18, '#5e4126', 'wingL'],
-    [-.68, .53, -.05, .22, .08, .14, '#8a6743', 'wingL'],
-    [.38, .80, .02, .36, .12, .24, '#6b4b2d', 'wingR'],
-    [.44, .70, 0, .40, .11, .21, '#7a5a3c', 'wingR'],
-    [.48, .60, -.03, .38, .10, .18, '#5e4126', 'wingR'],
-    [.68, .53, -.05, .22, .08, .14, '#8a6743', 'wingR'],
-  ],
 <!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <!-- Question: Does a 3D walkable world feel better on a phone than the 2D grid? -->
@@ -46,6 +18,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>OCTOMON 3D</title>
+<meta name="claude:search" content="A 3D creature-catching game for phones. Walk a blocky world across four regions, search tall grass for Octomon, weaken them and throw Octeo balls to catch them, then battle, trade and log them. Like a kid-made Pokemon in Minecraft-style blocks.">
 <style>
   :root{
     --night:#141b2e; --panel:#1c2540; --edge:#33406b; --ink:#101728;
@@ -167,8 +140,9 @@
   .wall{font-size:12px; color:#e3b775; margin-top:4px; min-height:15px;}
 
   /* Octo Log */
-  #logBtn{position:fixed; top:calc(10px + env(safe-area-inset-top,0px)); right:10px; z-index:6;
-    font-family:var(--display); font-size:13px; padding:8px 11px; border-radius:9px;
+  /* top right, where Asher wants it — big, and a little way down so the app's own buttons don't hide it */
+  #logBtn{position:fixed; top:calc(56px + env(safe-area-inset-top,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
+    font-family:var(--display); font-size:17px; padding:12px 16px; border-radius:12px; margin:0;
     background:var(--edge); color:var(--bone); border:none; border-bottom:3px solid #212a4a; cursor:pointer;}
   #logBtn b{color:var(--amber);}
   .logTitle{font-family:var(--display); font-size:19px; color:var(--amber); text-align:center; margin:0 0 12px;}
@@ -194,11 +168,12 @@
   .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
   @media (max-width:480px){ .cards{grid-template-columns:repeat(3,1fr);} }
   .card{background:var(--ink); border:2px solid #3b4a7a; border-radius:10px; padding:8px 4px; text-align:center;}
-  .card.empty{opacity:.45; border-style:dashed;}
+  .card.empty{opacity:.85; border-style:dashed;}
   .card.away{border-color:#4a3f6b; background:#141027;}
   /* met but not caught: show its shape, not its face */
   .card .s.shadow{filter:brightness(0) saturate(0) opacity(.55); }
   .card .s{font-size:26px; line-height:1.1;}
+  .card .s img{width:72px; height:72px; display:block; margin:0 auto;}
   .card .n{font-family:var(--display); font-size:10px; margin-top:4px; word-break:break-word;}
   .card .r{font-size:9px; color:var(--muted);}
   .card .w{font-size:8px; color:var(--muted); opacity:.75; margin-top:2px; line-height:1.25;}
@@ -215,8 +190,8 @@
   .ty.todo{--ty:#6b7a8f; font-style:italic;}
 
   /* the shop and the Hypercar */
-  #carBtn{position:fixed; top:calc(52px + env(safe-area-inset-top,0px)); right:10px; z-index:6;
-    font-size:18px; padding:7px 11px; border-radius:9px; background:var(--edge);
+  #carBtn{position:fixed; top:calc(116px + env(safe-area-inset-top,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
+    font-size:24px; padding:10px 14px; margin:0; border-radius:9px; background:var(--edge);
     border:none; border-bottom:3px solid #212a4a; cursor:pointer;}
   .shelf{display:flex; align-items:center; gap:10px; background:var(--ink); border-radius:10px;
     padding:9px; margin-bottom:7px; text-align:left;}
@@ -235,7 +210,21 @@
   .strip .chip.on{border-color:var(--amber); background:#2b2140;}
   .strip .chip.on b{color:var(--amber);}
   .price{color:#f2d24b; font-family:var(--display); font-size:12px;}
-  #shopLog:empty{display:none;}   /* no empty bar before you have bought anything */
+  #shopLog:empty{display:none;}
+  /* the fishing job: a bar, a green zone, and a line that swings across it */
+  #fishTrack{position:relative; height:28px; background:var(--ink); border:2px solid #3b4a7a; border-radius:14px;
+    overflow:hidden; margin:12px 0 4px;}
+  #fishZone{position:absolute; top:0; bottom:0; background:#3f9b4f;}
+  #fishMark{position:absolute; top:0; bottom:0; width:6px; margin-left:-3px; background:#f2d24b; border-radius:3px;}
+  /* the Ranger job: what you are doing right now, under the balls */
+  #jobLine{position:fixed; top:calc(40px + env(safe-area-inset-top,0px)); left:calc(10px + env(safe-area-inset-left,0px));
+    max-width:70vw; background:rgba(47,107,58,.85); border:2px solid #6fc75f; border-radius:10px; padding:4px 9px;
+    font-size:13px; pointer-events:none;}
+  #jobLine b{color:#f2d24b;}
+  #cleanLine{position:fixed; top:calc(72px + env(safe-area-inset-top,0px)); left:calc(10px + env(safe-area-inset-left,0px));
+    max-width:70vw; background:rgba(107,90,71,.9); border:2px solid #c9a97a; border-radius:10px; padding:4px 9px;
+    font-size:13px; pointer-events:none;}
+  #cleanLine b{color:#f2d24b;}   /* no empty bar before you have bought anything */
 
   /* trading */
   #tradeBody{display:flex; gap:10px; margin-top:10px; align-items:flex-start;}
@@ -293,8 +282,47 @@
 </div>
 
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
-<button id="logBtn" class="hide">📕 <b id="hCaught">0</b>/8</button>
+<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/9</button>
 <button id="carBtn" class="hide">🏎️</button>
+<div id="jobLine" class="hide"></div>
+<div id="cleanLine" class="hide"></div>
+
+<!-- BLOCKY BLOCK CLEANUP: Asher's third job. The Octomon have trashed the Blocklands. -->
+<div id="cleanScreen" class="cover hide">
+  <div class="panel">
+    <h2 class="logTitle">🗑️ BLOCKY BLOCK CLEANUP</h2>
+    <div class="big">🧹</div>
+    <p id="cleanText" style="margin:6px 0 0;">—</p>
+    <p class="sub" id="cleanSub"></p>
+    <button class="primary" id="cleanGo">Start cleaning</button>
+    <button class="ghost" id="cleanNo" style="width:100%;">Not now</button>
+  </div>
+</div>
+
+<!-- FISHING: Asher's second job. Captain Finn's boat sits on the edge of the beach. -->
+<div id="fishScreen" class="cover hide">
+  <div class="panel">
+    <h2 class="logTitle">🎣 CAPTAIN FINN'S BOAT</h2>
+    <div class="big" id="fishBig">🧑‍✈️</div>
+    <p id="fishText" style="margin:6px 0 0;">—</p>
+    <p class="sub" id="fishSub"></p>
+    <div id="fishGame" class="hide"><div id="fishTrack"><div id="fishZone"></div><div id="fishMark"></div></div></div>
+    <button class="primary" id="fishGo">Take the job</button>
+    <button class="ghost" id="fishNo" style="width:100%;">Not now</button>
+  </div>
+</div>
+
+<!-- THE RANGER STATION: Asher's first job. A lost Octomon needs taking home. -->
+<div id="rangerScreen" class="cover hide">
+  <div class="panel">
+    <h2 class="logTitle">🧭 OCTOMON RANGER</h2>
+    <div class="big" id="rangerSprite">🐛</div>
+    <p id="rangerText" style="margin:6px 0 0;">—</p>
+    <p class="sub" id="rangerPay"></p>
+    <button class="primary" id="rangerYes">Take the job</button>
+    <button class="ghost" id="rangerNo" style="width:100%;">Not now</button>
+  </div>
+</div>
 
 <!-- TRADING: two players on the same iPad swap one Octomon each -->
 <div id="tradeScreen" class="cover hide">
@@ -351,6 +379,8 @@
     <h2 class="logTitle" id="logHeading">OCTOMON INDEX</h2>
     <div id="cards" class="cards"></div>
     <p class="sub" id="logNote"></p>
+    <p class="sub soonHead">Special forms</p>
+    <div id="special" class="cards"></div>
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
@@ -455,7 +485,9 @@ const ALL_TYPES = Object.keys(TYPES);
 // what to show for one Octomon: a list of type ids, or null when nobody has decided yet
 function typesOf(d) {
   if (!d) return [];
-  if (d.everyType) return ALL_TYPES.filter(t => !(d.exceptType || []).includes(t));
+  // Jr. is every type but Rage Power — until he has the Rage Wristband, then he has them all
+  const except = (d.id === 'ragejr' && hasBand) ? [] : (d.exceptType || []);
+  if (d.everyType) return ALL_TYPES.filter(t => !except.includes(t));
   return d.types || [];
 }
 // "Fighting + Water", or "Every type" when it is the whole list
@@ -484,18 +516,21 @@ const POOL = [
     tiles:['H','S','B','F'], weight:2,  hp:34, base:0.10, move:'bomb' },
   { id:'rage', pay:20,     name:'Rage Monster',   sprite:'🤼', everyType:true,             rarity:'RAREST',
     tiles:['F'],             weight:4,  hp:40, base:0.08, move:'wrestle', lastOne:true },
+  // Rage Monster Jr. — in the game now (Asher asked). Every type except Rage Power, the
+  // 2nd rarest, lives in the Blocky Blocklands and only turns up once you have caught any four.
+  // Asher: "the same rarity as normal Rage Monster", so same rarity, same chances, same pay.
+  { id:'ragejr', pay:20,   name:'Rage Monster Jr.', sprite:'🤼', everyType:true, exceptType:['rage'],
+    rarity:'RAREST',
+    tiles:['B'],             weight:4,  hp:36, base:0.08, move:'wrestle', needFour:true },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
-const COMING = [
-  { id:'ragejr', pay:16, name:'Rage Monster Jr.', sprite:'🤼', everyType:true, exceptType:['rage'],
-    rarity:'2nd rarest', tiles:['B'], soon:'Blocky Blocklands, once you have caught any four' },
-];
+const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game now
 // where each one lives, worked out from its encounter tiles
 const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
-const LOG_SLOTS = 8;
+const LOG_SLOTS = 9;   // 8 + Rage Monster Jr.
 const SAND_TO_EVOLVE = 8;   // eight, because Octomon
 
 // The balls. Asher played twice, said catching was too hard, and designed three better ones.
@@ -518,10 +553,10 @@ const SHOP_STOCK = [
 // Every region: the encounter tile its Octomon hide in, and the name shown on screen.
 // at: where the Hypercar drops you, on open ground well inside the region.
 const REGIONS = {
-  forest: { name:'THE DEEP DARK FOREST',   hide:'F', icon:'🌳', at:[8, 10] },
-  grass:  { name:'GRASS APOCALYPSE',    hide:'H', icon:'🌿', at:[26, 10] },
-  beach:  { name:'BEACH LAYER',         hide:'S', icon:'🏖️', at:[10, 26] },
-  blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[26, 26] },
+  forest: { name:'THE DEEP DARK FOREST',   hide:'F', icon:'🌳', at:[12, 15] },
+  grass:  { name:'GRASS APOCALYPSE',    hide:'H', icon:'🌿', at:[39, 15] },
+  beach:  { name:'BEACH LAYER',         hide:'S', icon:'🏖️', at:[15, 39] },
+  blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[39, 39] },
   cross:  { name:'THE CROSSROADS',    hide:null },
 };
 // Skins. The first twelve are there from the start; the rest unlock as the Octo Log fills, one
@@ -532,9 +567,16 @@ const SKINS = [
   '🧝','🧑‍🌾','🧑‍🎤','🦹','🧚','🧜',                 // unlocked from here on
   '🧞','🧛','🤴','👸','🥸','🤿',
   '👽','🤖','🎅','🦝','🐻','🦊',
+  '⛄',                                            // only from the Snowman Rage Monster
 ];
 const FREE_SKINS = 12;
-const skinLocked = i => i >= FREE_SKINS && logCount() < (i - FREE_SKINS + 1);
+// The Santa skin is special (Asher's idea): you only get it by catching the Santa Mech.
+const SANTA_SKIN = '🎅';
+const SNOW_SKIN = '⛄';
+const skinLocked = i => SKINS[i] === SANTA_SKIN ? !hasSanta : SKINS[i] === SNOW_SKIN ? !hasSnow
+  : (i >= FREE_SKINS && logCount() < (i - FREE_SKINS + 1));
+const lockText = i => SKINS[i] === SANTA_SKIN ? 'Catch the Santa Mech to unlock'
+  : SKINS[i] === SNOW_SKIN ? 'Catch the Snowman Rage Monster to unlock' : `Catch ${skinUnlockAt(i)} Octomon to unlock`;
 const skinUnlockAt = i => i - FREE_SKINS + 1;
 let skin = SKINS[0];
 
@@ -563,22 +605,27 @@ sun.position.set(-12, 22, 8); scene3.add(sun);
 // Walkable: p path · g grass · f forest floor · s sand · b blocky ground
 // Hiding places, one per region, where an Octomon can appear:
 //   H tall grass (Grasslands) · F undergrowth (Deep Forest) · S dune grass (Beach) · B rubble (Blocky Lands)
-const N = 36;
+// Asher asked to expand the map: it was 36 blocks across, now 54, so every region is about
+// twice the ground, with more hiding places in each.
+const N = 54;
+const MID = N / 2;   // the crossroads path runs along tiles MID - 1 and MID
 let MAP = [];
 const wx = tx => tx - N / 2 + 0.5;          // tile -> world
 const tileOf = v => Math.floor(v + N / 2);  // world -> tile
 const at = (tx, tz) => (tx < 0 || tz < 0 || tx >= N || tz >= N) ? 'T' : MAP[tz][tx];
-const SHOP = { x0:20, x1:23, z0:13, z1:16 };
-const START = { x: 18, z: 22 };              // on the path, just south of the crossroads
-const BLOCKED = new Set(['T', 'R', 'w', 'K']);
+const SHOP = { x0:MID + 2, x1:MID + 5, z0:MID - 5, z1:MID - 2 };
+const START = { x: MID, z: MID + 4 };              // on the path, just south of the crossroads
+// the Ranger Station, across the path from the shop
+const RANGER = { x0:MID - 6, x1:MID - 3, z0:MID - 5, z1:MID - 2 };
+const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q']);
 const HIDES = new Set(['H', 'F', 'S', 'B']);
 
 // The four regions meet at the crossroads: forest north-west, grasslands north-east,
 // beach south-west, blocky lands south-east. Same arrangement as the 2D build's map.
-const onPathTile = (x, z) => x === 17 || x === 18 || z === 17 || z === 18;
+const onPathTile = (x, z) => x === MID - 1 || x === MID || z === MID - 1 || z === MID;
 function regionOf(x, z) {
   if (onPathTile(x, z)) return 'cross';
-  return z < 17 ? (x < 17 ? 'forest' : 'grass') : (x < 17 ? 'beach' : 'blocky');
+  return z < MID - 1 ? (x < MID - 1 ? 'forest' : 'grass') : (x < MID - 1 ? 'beach' : 'blocky');
 }
 const regionAtPlayer = () => regionOf(tileOf(P.x), tileOf(P.z));
 
@@ -586,10 +633,10 @@ function makeMap() {
   const GROUND = { forest:'f', grass:'g', beach:'s', blocky:'b', cross:'p' };
   // Hiding patches: [x, z, radius], a few per region so each one has somewhere to search.
   const patches = [
-    [8, 8, 4.4], [12, 4, 3.4], [4, 12, 3.4],        // Deep Forest
-    [26, 8, 4.6], [30, 13, 3.2], [23, 4, 3.4],      // Grasslands
-    [9, 27, 4.4], [4, 22, 3.2], [13, 31, 3.2],      // Beach
-    [26, 27, 4.4], [31, 22, 3.2], [22, 31, 3.2],    // Blocky Lands
+    [12, 12, 5.4], [18, 6, 4.2], [6, 18, 4.2], [20, 18, 3.6], [8, 6, 3.2],       // Deep Forest
+    [39, 12, 5.6], [45, 20, 4.0], [34, 6, 4.2], [46, 7, 3.4], [33, 19, 3.4],     // Grasslands
+    [14, 40, 5.4], [6, 33, 4.0], [20, 47, 4.0], [21, 34, 3.4],                   // Beach
+    [39, 40, 5.4], [46, 33, 4.0], [33, 46, 4.0], [46, 46, 3.6], [33, 33, 3.2],   // Blocky Lands
   ];
   MAP = [];
   for (let z = 0; z < N; z++) {
@@ -615,7 +662,7 @@ function makeMap() {
         if (reg === 'blocky' && c === 'b' && rng() < 0.10) c = 'R';       // boulders
         if (reg === 'beach') {
           // the sea fills the far south-west corner, with a sandy shore in front of it
-          const sea = (x + (N - 1 - z)) < 13 + rng() * 2;
+          const sea = (x + (N - 1 - z)) < 19 + rng() * 2;
           if (sea) c = 'w';
           else if (c === 's' && rng() < 0.03) c = 'R';
         }
@@ -623,6 +670,7 @@ function makeMap() {
 
       if (onPathTile(x, z)) c = 'p';
       if (x >= SHOP.x0 && x <= SHOP.x1 && z >= SHOP.z0 && z <= SHOP.z1) c = 'K';
+      if (x >= RANGER.x0 && x <= RANGER.x1 && z >= RANGER.z0 && z <= RANGER.z1) c = 'Q';
       if (edge < 2 || (edge === 2 && rng() < 0.45)) c = 'T';
       row.push(c);
     }
@@ -647,7 +695,7 @@ function buildWorld() {
     f:'#1e4220', F:'#17351b', T:'#244d24', // Deep Forest
     s:'#e3b775', S:'#cfa75f', w:'#2f6bb5', // Beach
     b:'#7d6a55', B:'#6b5a47', R:'#5a6478', // Blocky Lands
-    p:'#7a6a4e', K:'#8d7a4e',             // the crossroads and the shop
+    p:'#7a6a4e', K:'#8d7a4e', Q:'#6b5a3a',             // the crossroads and the shop
   };
 
   // ground: one block per tile, top face at y = 0 (water and the path sit a little lower)
@@ -732,6 +780,42 @@ function buildWorld() {
   door.position.set(sx - 1.2, 0.8, sz + 2.01); door.scale.set(0.9, 1.6, 0.05);
   const sign = emojiSprite('🏪', 1.6); sign.position.set(sx, 3.15, sz);
   worldGroup.add(walls, roof, door, sign);
+
+  // the Ranger Station: a log cabin with a green roof and a compass on top
+  const rx = (wx(RANGER.x0) + wx(RANGER.x1)) / 2, rz = (wx(RANGER.z0) + wx(RANGER.z1)) / 2;
+  const rWalls = new THREE.Mesh(box, mat()); rWalls.material.color.set('#7a5232');
+  rWalls.position.set(rx, 1.3, rz); rWalls.scale.set(4, 2.6, 4);
+  const rRoof = new THREE.Mesh(box, mat()); rRoof.material.color.set('#2f7d3a');
+  rRoof.position.set(rx, 2.85, rz); rRoof.scale.set(4.6, 0.5, 4.6);
+  const rDoor = new THREE.Mesh(box, mat()); rDoor.material.color.set('#3a2a1c');
+  rDoor.position.set(rx + 1.2, 0.8, rz + 2.01); rDoor.scale.set(0.9, 1.6, 0.05);
+  const rSign = emojiSprite('🧭', 1.6); rSign.position.set(rx, 3.15, rz);
+  worldGroup.add(rWalls, rRoof, rDoor, rSign);
+
+  // the cleanup crew's big bin, on the east road at the edge of the Blocky Blocklands
+  const binMesh = new THREE.Mesh(box, mat()); binMesh.material.color.set('#3f7d3a');
+  binMesh.position.set(wx(BIN.x), 0.45, wx(BIN.z) + 0.6); binMesh.scale.set(0.9, 0.9, 0.7);
+  const binLid = new THREE.Mesh(box, mat()); binLid.material.color.set('#2b5a29');
+  binLid.position.set(wx(BIN.x), 0.95, wx(BIN.z) + 0.6); binLid.scale.set(1.0, 0.12, 0.8);
+  const binSign = emojiSprite('🧹', 1.1); binSign.position.set(wx(BIN.x), 1.1, wx(BIN.z) + 0.6);
+  worldGroup.add(binMesh, binLid, binSign);
+
+  // Captain Finn's little boat, pulled up on the edge of the beach, and Finn beside it
+  dock = findDock();
+  if (dock) {
+    const bx = wx(dock.wx), bz = wx(dock.wz);
+    const hull = new THREE.Mesh(box, mat()); hull.material.color.set('#8a5a32');
+    hull.position.set(bx, 0.05, bz); hull.scale.set(0.95, 0.4, 0.95);
+    const rim = new THREE.Mesh(box, mat()); rim.material.color.set('#e0503c');
+    rim.position.set(bx, 0.28, bz); rim.scale.set(1.0, 0.08, 1.0);
+    const mast = new THREE.Mesh(box, mat()); mast.material.color.set('#5e4126');
+    mast.position.set(bx, 0.9, bz); mast.scale.set(0.08, 1.3, 0.08);
+    const sail = new THREE.Mesh(box, mat()); sail.material.color.set('#f4efe2');
+    sail.position.set(bx + 0.22, 1.0, bz); sail.scale.set(0.4, 0.8, 0.03);
+    const finn = emojiSprite('🧑‍✈️', 1.4); finn.position.set(wx(dock.x), 0, wx(dock.z));
+    const pole = emojiSprite('🎣', 0.9); pole.position.set(wx(dock.x), 1.5, wx(dock.z));
+    worldGroup.add(hull, rim, mast, sail, finn, pole);
+  }
 }
 function placeBlade(k, sway, t) {
   const b = tufts.userData.blades[k];
@@ -910,6 +994,34 @@ const MODELS = {
     [-.18, .12, 0, .30, .26, .28, '#2f7d3a'], [.18, .12, 0, .30, .26, .28, '#2f7d3a'],  // green legs
   ],
 };
+// SANTA MECH — Asher: "the same thing, but just have a Santa hat." Mech, plus a floppy red
+// hat with a white band and a white bobble, sitting on his head.
+MODELS.santamech = [
+  ...MODELS.mech,
+  [0, 1.24, 0, .54, .09, .44, '#f4efe2'],                    // white fur band
+  [0, 1.37, 0, .42, .18, .34, '#d0272b'],                    // red hat
+  [.04, 1.51, -.04, .28, .12, .24, '#d0272b'],
+  [.13, 1.61, -.10, .16, .10, .14, '#d0272b'],               // flopping over
+  [.20, 1.63, -.15, .13, .13, .13, '#ffffff'],               // bobble
+];
+// SNOWMAN RAGE MONSTER — Asher's pick for the Rage Monster's Christmas form. The big one made of
+// snow: white skull head, coal teeth and buttons, stick arms, a carrot nose, a black top hat and
+// a red scarf. The glowing yellow eyes stay, because those are the Rage Monster's.
+MODELS.snowrage = [
+  ...MODELS.rage.map(([x, y, z, w, h, d, c, flag]) => {
+    const swap = { '#2b3038': '#f4f7fb', '#7b3fc6': '#eef3f8', '#e0a060': '#dfe8f0',
+                   '#d02a22': '#6b4a2b', '#2f7d3a': '#f4f7fb', '#f4efe2': '#222226' };
+    return [x, y, z, w, h, d, swap[c] || c, flag];
+  }),
+  [0, 1.06, .30, .08, .08, .16, '#f07a1e'],                  // carrot nose
+  [0, 1.42, 0, .62, .06, .50, '#1d1a26'],                    // top hat brim
+  [0, 1.47, 0, .44, .07, .38, '#d0272b'],                    // red hat band
+  [0, 1.62, 0, .42, .30, .36, '#1d1a26'],                    // top hat
+  [0, .88, 0, .56, .10, .46, '#d0272b'],                     // red scarf
+  [.18, .70, .22, .12, .26, .05, '#d0272b'],                 // scarf end
+  [0, .74, .19, .07, .07, .03, '#222226'], [0, .60, .19, .07, .07, .03, '#222226'], // coal buttons
+  [0, .46, .18, .07, .07, .03, '#222226'],
+];
 // Rage Monster Junior is a mini copy of the big one, but green and blue — Asher's words.
 MODELS.ragejr = MODELS.rage.map(([x, y, z, w, h, d, c, flag]) => {
   const swap = { '#d02a22': '#2f8f8f', '#f07a1e': '#2f6bb5', '#7b3fc6': '#2f8f3f',
@@ -1055,6 +1167,11 @@ let caught = new Set();
 let levels = {};        // id -> level. Catching one you already have levels it up.
 let missed = new Set(); // the ones that got away: seen, escaped, not yet caught.
 let coins = 0, sand = 0, hasCar = false, evolved = false;
+let hasSanta = false;   // caught the Santa Mech, so the Santa skin is unlocked
+let hasSnow = false;    // caught the Snowman Rage Monster, so the snowman skin is unlocked
+// THE RAGE WRISTBAND (Asher's idea): ONLY catching the Snowman Rage Monster wins it. Rage
+// Monster Jr. puts it on and gets Rage Power, so he has every type, like the big one.
+let hasBand = false;
 const money = n => n.toFixed(2) + ' Octo Money';   // Asher named the money
 const blankPlayer = (name, sk) => ({
   name, skin: sk || SKINS[0], caught: [], levels: {}, missed: [],
@@ -1066,7 +1183,7 @@ function packPlayer() {   // the game in play, written back into the roster
   const p = players[current]; if (!p) return;
   p.skin = skin; p.caught = [...caught]; p.coins = coins;
   p.levels = { ...levels }; p.missed = [...missed];
-  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag };
+  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand;
 }
 function unpackPlayer(i) {   // and a roster entry loaded into the game
   current = Math.max(0, Math.min(i, players.length - 1));
@@ -1079,7 +1196,7 @@ function unpackPlayer(i) {   // and a roster entry loaded into the game
   caught.forEach(id => { if (!levels[id]) levels[id] = 1; });   // a save from before levels existed
   missed = new Set((p.missed || []).filter(id => POOL.some(d => d.id === id) && !caught.has(id)));
   coins = Math.max(0, p.coins || 0); sand = Math.max(0, p.sand || 0);
-  hasCar = !!p.car; evolved = !!p.evolved;
+  hasCar = !!p.car; evolved = !!p.evolved; hasSanta = !!p.santa; hasSnow = !!p.snow; hasBand = !!p.band;
   bag = normaliseBag(p.balls); choosePick();
   skin = SKINS.includes(p.skin) ? p.skin : SKINS[0];
   // King Crab Pants is per player: one child's evolution is not another's
@@ -1137,6 +1254,43 @@ function typeChips(d) {
   return '<div class="chips">' + t.map(x =>
     `<span class="ty" style="--ty:${TYPES[x].col}">${TYPES[x].icon} ${TYPES[x].name}</span>`).join('') + '</div>';
 }
+// Asher asked for the index pictures to be the Octomon's 3D forms, not emoji. Each model is
+// drawn once into a small picture with its own little renderer, then kept, so opening the
+// index stays quick. If anything goes wrong, the card falls back to the emoji.
+let picR = null;
+const picCache = new Map();
+function modelPic(id) {
+  if (picCache.has(id)) return picCache.get(id);
+  let url = null;
+  try {
+    if (MODELS[id]) {
+      if (!picR) {
+        picR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        picR.setPixelRatio(1); picR.setSize(160, 160, false);
+        picR.outputColorSpace = THREE.SRGBColorSpace;
+        picR.setClearColor(0x000000, 0);
+      }
+      const sc = new THREE.Scene();
+      sc.add(new THREE.HemisphereLight(0xdff2ff, 0x3f7d3a, 1.4));
+      const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(2, 4, 5); sc.add(l);
+      const m = buildCreature(id, 1.3); m.rotation.y = -0.5; sc.add(m);
+      // frame each one to fill the picture, so a little Grasslet is as big as a Rage Monster
+      const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
+      const size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.y, size.z) * 0.62;
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+      const dist = r / Math.tan(15 * Math.PI / 180);
+      cam.position.set(c.x, c.y + r * 0.35, c.z + dist); cam.lookAt(c);
+      picR.render(sc, cam);
+      url = picR.domElement.toDataURL('image/png');
+    }
+  } catch (e) { url = null; }
+  picCache.set(id, url);
+  return url;
+}
+function picHtml(d) {
+  const url = modelPic(d.id);
+  return url ? `<img src="${url}" alt="">` : d.sprite;
+}
 function drawLog() {
   const me = players[current];
   $('logHeading').textContent = me ? me.name.toUpperCase() + "'S OCTOMON INDEX" : 'OCTOMON INDEX';
@@ -1149,19 +1303,33 @@ function drawLog() {
     // the index shows every Octomon's name and types whether or not you have caught it —
     // Asher asked to "see what you need and what types they are", so nothing is hidden
     el.innerHTML =
-      `<div class="s${got ? '' : ' shadow'}">${d.sprite}</div>` +
+      `<div class="s">${picHtml(d)}</div>` +   // Asher: show every Octomon, caught or not, in 3D
       `<div class="n">${d.name}</div>` +
       typeChips(d) +
       `<div class="r">${got ? 'Lv.' + (levels[d.id] || 1) + ' · caught' : gotAway ? 'got away' : 'not caught'}</div>` +
       `<div class="w">${homeOf(d)} · pays ${d.pay}</div>`;
     box.appendChild(el);
   });
+  // special forms: rare versions of an Octomon, shown in their own row
+  const special = $('special'); special.innerHTML = '';
+  const mechD = POOL.find(d => d.id === 'mech');
+  [{ id: 'santamech', name: 'Santa Mech', sprite: '🎅', got: hasSanta, base: mechD,
+     where: 'Blocky Blocklands · 0.1% of Mechs · unlocks the Santa skin' },
+   { id: 'snowrage', name: 'Snowman Rage Monster', sprite: '⛄', got: hasSnow, base: POOL.find(d => d.id === 'rage'),
+     where: 'Deep Dark Forest · 5% of Rage Monsters · unlocks the snowman skin and the Rage Wristband' }].forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'card' + (s.got ? '' : ' empty');
+    el.innerHTML = `<div class="s">${picHtml(s)}</div><div class="n">${s.name}</div>` + typeChips(s.base) +
+      `<div class="r">${s.got ? 'caught' : 'not caught'}</div><div class="w">${s.where}</div>`;
+    special.appendChild(el);
+  });
   // the ones Asher has designed but that are not in the world yet
   const soon = $('soon'); soon.innerHTML = '';
+  soon.previousElementSibling.classList.toggle('hide', !COMING.length);   // no heading when nothing is waiting
   COMING.forEach(d => {
     const el = document.createElement('div');
     el.className = 'card soon';
-    el.innerHTML = `<div class="s shadow">${d.sprite}</div><div class="n">${d.name}</div>` +
+    el.innerHTML = `<div class="s">${picHtml(d)}</div><div class="n">${d.name}</div>` +
       typeChips(d) + `<div class="r">${d.rarity} · not in the game yet</div>` +
       `<div class="w">${d.soon}</div>`;
     soon.appendChild(el);
@@ -1244,7 +1412,10 @@ let scene, state, creature = null, meeting = false, camYaw = 0;
 const P = { x: 0, z: 0, px: 0, pz: 0, fx: 0, fz: -1, speed: 0, phase: 0 }; // player; px/pz last step's
 const C = { x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0 };                       // camera
 function reset() {
-  seed = Number(params.get('seed')) || CONFIG.seed;
+  // The map is built from the fixed seed at boot, so the world never changes. But the rolls for
+  // what appears must NOT restart from the same seed every game, or the same Octomon pops up in
+  // the same order every time (Asher kept meeting Mech). A check can still pin it with ?seed=.
+  seed = Number(params.get('seed')) || ((Date.now() ^ Math.floor(performance.now() * 1000)) | 0) || 1;
   state = { t: 0, walked: 0, rustles: 0, met: 0, pending: null, lastTile: -1 };
   P.x = P.px = wx(START.x); P.z = P.pz = wx(START.z); P.fx = 0; P.fz = -1; P.speed = 0; P.phase = 0;
   camYaw = 0; placeCamera(true);
@@ -1311,6 +1482,330 @@ function shopDoor(dt) {
   if (Math.hypot(P.x - DOOR.x, P.z - DOOR.z) < 1.6) openShop();
 }
 
+// ---- JOB: Octomon Ranger (Asher's pick) ----------------------------------------------------
+// Walk up to the Ranger Station and it gives you a lost Octomon. It follows you, and when you
+// walk it into the region it lives in, it is home and you get paid. One job at a time.
+// Asher's pay: a shift is 5 Octomon. Save 1 and you have made 5, 2 makes 10, 3 makes 20,
+// 4 makes 25, and all 5 makes 35. So the better you do the job, the more you earn.
+const RANGER_TOTALS = [0, 5, 10, 20, 25, 35];
+const SHIFT = 5;
+let shiftSaved = 0;   // how many of this shift's 5 are home
+// and a time limit, like the jobs in Wobbly Life (Asher's idea): the clock starts when you take
+// the first one, and when it runs out the shift ends. You keep what you already earned.
+const SHIFT_TIME = 300;   // seconds for the whole shift of 5. Asher: 5 minutes, because you walk back to the station each time
+let shiftLeft = 0;        // 0 = no shift running
+const clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const nextPay = () => RANGER_TOTALS[shiftSaved + 1] - RANGER_TOTALS[shiftSaved];
+const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest' };
+const RDOOR = { x: (wx(RANGER.x0) + wx(RANGER.x1)) / 2 + 1.2, z: (wx(RANGER.z0) + wx(RANGER.z1)) / 2 + 2.3 };
+let rangerCooldown = 0, job = null, offer = null, jobsDone = 0;
+function rangerDoor(dt) {
+  if (rangerCooldown > 0) { rangerCooldown -= dt; return; }
+  if (meeting || !$('rangerScreen').classList.contains('hide')) return;
+  if (Math.hypot(P.x - RDOOR.x, P.z - RDOOR.z) < 1.6) openRanger();
+}
+function openRanger() {
+  stick.id = null; stick.x = stick.y = 0; $('stick').classList.add('hide');
+  if (job) {
+    offer = null;
+    $('rangerSprite').textContent = job.d.sprite;
+    $('rangerText').textContent = 'You are already helping ' + job.d.name + '. Take it home to ' + REGIONS[job.to].name + ' first!';
+    $('rangerPay').textContent = '';
+    $('rangerYes').classList.add('hide');
+  } else {
+    const list = POOL.filter(d => !d.lastOne);
+    const d = list[Math.floor(rng() * list.length)];
+    const homes = d.tiles.map(t => HOME_REGION[t]);
+    const to = homes[Math.floor(rng() * homes.length)];
+    offer = { d, to };
+    $('rangerSprite').textContent = d.sprite;
+    $('rangerText').textContent = 'A lost ' + d.name + ' wandered into the station! Can you take it home to ' + REGIONS[to].name + '?';
+    $('rangerPay').textContent = 'Octomon ' + (shiftSaved + 1) + ' of ' + SHIFT + ' this shift · pays ' + money(nextPay()) +
+      ' · save all 5 for ' + money(RANGER_TOTALS[SHIFT]);
+    $('rangerYes').classList.remove('hide');
+  }
+  $('rangerScreen').classList.remove('hide');
+}
+function closeRanger() { $('rangerScreen').classList.add('hide'); rangerCooldown = 2.2; }
+function takeJob() {
+  if (!offer) return closeRanger();
+  const model = buildCreature(offer.d.id, tune.creatureSize * 0.8) || emojiSprite(offer.d.sprite, tune.creatureSize * 0.8);
+  model.position.set(P.x, 0, P.z + 1); scene3.add(model);
+  job = { d: offer.d, to: offer.to, model, x: P.x, z: P.z + 1, t: 0 };
+  if (shiftLeft <= 0) shiftLeft = SHIFT_TIME;   // the first one of a shift starts the clock
+  offer = null; closeRanger(); drawJob();
+  events.push({ type: 'job', id: job.d.id, to: job.to });
+}
+function drawJob() {
+  const el = $('jobLine');
+  if ((!job && shiftLeft <= 0) || scene !== 'play') { el.classList.add('hide'); return; }
+  const time = ' · ⏱️ <b>' + clockText(shiftLeft) + '</b>';
+  el.innerHTML = job
+    ? '🧭 ' + (shiftSaved + 1) + '/' + SHIFT + ': Take <b>' + job.d.name + '</b> home to <b>' + REGIONS[job.to].name + '</b>' + time
+    : '🧭 ' + shiftSaved + '/' + SHIFT + ' home — back to the Ranger Station!' + time;
+  el.classList.remove('hide');
+}
+function updateJob(dt) {
+  if (shiftLeft > 0) {
+    const before = Math.ceil(shiftLeft);
+    shiftLeft = Math.max(0, shiftLeft - dt);
+    if (Math.ceil(shiftLeft) !== before) drawJob();   // redraw once a second, not every step
+    if (shiftLeft === 0) {
+      toast('⏰ <b>TIME\'S UP!</b> You took ' + shiftSaved + ' of ' + SHIFT + ' home and earned <b>' +
+        money(RANGER_TOTALS[shiftSaved]) + '</b>.');
+      setTimeout(() => toast(null), 3200);
+      if (job) { scene3.remove(job.model); job = null; }
+      events.push({ type: 'shiftOver', saved: shiftSaved });
+      shiftSaved = 0; drawJob(); return;
+    }
+  }
+  if (!job) return;
+  job.t += dt;
+  // it trots along behind you; if you drive off in the Hypercar it hops in with you
+  const bx = P.x - P.fx * 1.3, bz = P.z - P.fz * 1.3;
+  const far = Math.hypot(bx - job.x, bz - job.z);
+  const k = far > 8 ? 1 : 1 - Math.exp(-4 * dt);
+  job.x += (bx - job.x) * k; job.z += (bz - job.z) * k;
+  job.model.position.set(job.x, Math.abs(Math.sin(job.t * 9)) * 0.08 * Math.min(1, far), job.z);
+  job.model.rotation.y = Math.atan2(P.x - job.x, P.z - job.z);
+  flap(job.model, job.t);
+  if (regionAtPlayer() === job.to) {
+    const pay = nextPay();
+    coins += pay; jobsDone++; shiftSaved++;
+    const done = shiftSaved >= SHIFT;
+    toast('🏡 <b>' + job.d.name + '</b> is home! +<b>' + money(pay) + '</b> (' + shiftSaved + '/' + SHIFT + ')' +
+      (done ? ' — SHIFT DONE! ' + money(RANGER_TOTALS[SHIFT]) + ' in all!' : ' Back to the station for the next one.'));
+    if (done) { shiftSaved = 0; shiftLeft = 0; }
+    setTimeout(() => toast(null), 2600);
+    SOUND.gotcha();
+    scene3.remove(job.model);
+    events.push({ type: 'jobDone', id: job.d.id, coins });
+    job = null; saveGame(); hudMoney(); drawJob();
+  }
+}
+
+// ---- JOB: Blocky Block Cleanup (Asher's design) -------------------------------------------
+// The Octomon have trashed the Blocky Blocklands. Walk up to the big bin on the east road to
+// start, then walk over every piece of trash to pick it up. 5 minutes, Asher's time limit.
+const BIN = { x: MID + 8, z: MID };          // on the east road, right at the Blocklands' edge
+const CLEAN_COUNT = 5, CLEAN_TIME = 240;   // Asher: 4 minutes
+// Asher's pay: pick up 1 piece and you've made 5, 2 makes 10, 3 makes 25. The 4 and 5 numbers
+// are placeholders until he picks them.
+// Asher: the Ultra fish has to be the biggest money maker in the whole game, so nothing else,
+// not a full cleanup, not a Ranger shift, pays as much as one Ultra fish (90–100, Asher's numbers).
+// Asher's final numbers: 1 piece 5, 2 pieces 10, 3 pieces 15, 4 pieces 25, all 5 pieces 30.
+const CLEAN_TOTALS = [0, 5, 10, 15, 25, 30];
+const TRASH = ['🥫', '🍌', '🧃', '📦', '🥤', '🦴', '📰'];
+let clean = null, cleanCooldown = 0;
+function cleanDoor(dt) {
+  if (cleanCooldown > 0) { cleanCooldown -= dt; return; }
+  if (meeting || !$('cleanScreen').classList.contains('hide')) return;
+  if (Math.hypot(P.x - wx(BIN.x), P.z - (wx(BIN.z) + 0.6)) < 1.4) openClean();
+}
+function openClean() {
+  stick.id = null; stick.x = stick.y = 0; $('stick').classList.add('hide');
+  if (clean) {
+    $('cleanText').textContent = 'Keep going! ' + clean.left + ' pieces of trash are still out there.';
+    $('cleanSub').textContent = '';
+    $('cleanGo').classList.add('hide');
+  } else {
+    $('cleanText').textContent = 'The Octomon have trashed the Blocky Blocklands! Pick up all ' + CLEAN_COUNT + ' pieces of trash in 4 minutes.';
+    $('cleanSub').textContent = '1 piece makes 5, 2 make 10, 3 make 15, 4 make 25 — get all ' + CLEAN_COUNT + ' for ' + CLEAN_TOTALS[CLEAN_COUNT] + ' · ⏱️ ' + clockText(CLEAN_TIME);
+    $('cleanGo').classList.remove('hide');
+  }
+  $('cleanScreen').classList.remove('hide');
+}
+function closeClean() { $('cleanScreen').classList.add('hide'); cleanCooldown = 2.2; }
+function startClean() {
+  const spots = [];
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    if (regionOf(x, z) !== 'blocky' || BLOCKED.has(MAP[z][x])) continue;
+    if (Math.min(x, z, N - 1 - x, N - 1 - z) < 4) continue;   // not jammed against the edge trees
+    spots.push([x, z]);
+  }
+  const items = [];
+  for (let i = 0; i < CLEAN_COUNT && spots.length; i++) {
+    const [x, z] = spots.splice(Math.floor(rng() * spots.length), 1)[0];
+    const s = emojiSprite(TRASH[Math.floor(rng() * TRASH.length)], 0.75);
+    s.position.set(wx(x), 0, wx(z)); scene3.add(s);
+    items.push({ x: wx(x), z: wx(z), s });
+  }
+  clean = { items, left: items.length, got: 0, t: CLEAN_TIME };
+  closeClean(); drawClean();
+  toast('🧹 Go! Walk over the trash to pick it up.'); setTimeout(() => toast(null), 2200);
+  events.push({ type: 'cleanStart', n: items.length });
+}
+function drawClean() {
+  const el = $('cleanLine');
+  if (!clean || scene !== 'play') { el.classList.add('hide'); return; }
+  el.innerHTML = '🧹 Trash picked up: <b>' + clean.got + '/' + clean.items.length + '</b> · ⏱️ <b>' + clockText(clean.t) + '</b>';
+  el.classList.remove('hide');
+}
+function endClean(all) {
+  const pay = CLEAN_TOTALS[Math.min(clean.got, CLEAN_TOTALS.length - 1)];
+  coins += pay;
+  clean.items.forEach(it => { if (it.s) scene3.remove(it.s); });
+  toast(all ? '✨ <b>SPOTLESS!</b> The Blocklands are clean! You earn <b>' + money(pay) + '</b>.'
+            : '⏰ <b>TIME\'S UP!</b> You picked up ' + clean.got + ' of ' + clean.items.length + ' and earned <b>' + money(pay) + '</b>.');
+  setTimeout(() => toast(null), 3200);
+  if (all) SOUND.gotcha(); else SOUND.free();
+  events.push({ type: 'cleanEnd', got: clean.got, all, coins });
+  clean = null; saveGame(); hudMoney(); drawClean();
+}
+function updateClean(dt) {
+  if (!clean) return;
+  const before = Math.ceil(clean.t);
+  clean.t = Math.max(0, clean.t - dt);
+  let changed = Math.ceil(clean.t) !== before;
+  for (const it of clean.items) {
+    if (!it.s) continue;
+    it.s.position.y = 0.05 + Math.abs(Math.sin(state.t * 3 + it.x)) * 0.08;   // a little bob so you can spot it
+    if (Math.hypot(P.x - it.x, P.z - it.z) < 0.9) {
+      scene3.remove(it.s); it.s = null; clean.got++; clean.left--; changed = true;
+      SOUND.wobble();
+    }
+  }
+  if (changed) drawClean();
+  if (clean.left === 0) return endClean(true);
+  if (clean.t === 0) return endClean(false);
+}
+
+// ---- JOB: Fishing (Asher's design) ---------------------------------------------------------
+// A little boat on the edge of the Beach Layer. Captain Finn asks you to catch 5 fish, then you
+// give them back to him and he pays you. No timer on this one: Asher said fishing doesn't need it.
+const FISH_GOAL = 5;
+// Asher's rarities, worst to best: common, uncommon, rare, super rare, epic, legendary, ultra.
+// Each fish pays what it is worth, so a lucky catch makes the job pay more. The rarer the fish,
+// the faster the line swings and the smaller the green zone. w = how often it bites.
+// Pay is Asher's: each rarity pays somewhere in its range (lo to hi), picked when you catch it.
+// He named every range but Rare, so Rare sits between Uncommon and Super Rare.
+const FISHES = [
+  { n:'Sardine',      i:'🐟', r:'Common',     lo:1,  hi:2,  w:40, col:'#9fb0c9' },
+  { n:'Cod',          i:'🐟', r:'Uncommon',   lo:2,  hi:4,  w:25, col:'#6fc75f' },
+  { n:'Clownfish',    i:'🐠', r:'Rare',       lo:4,  hi:5,  w:15, col:'#2f7fd1' },
+  { n:'Pufferfish',   i:'🐡', r:'Super Rare', lo:5,  hi:10,  w:10, col:'#9a5fd0' },
+  { n:'Squid',        i:'🦑', r:'Epic',       lo:10, hi:15, w:6,  col:'#d1365a' },
+  { n:'Octopus',      i:'🐙', r:'Legendary',  lo:15, hi:20, w:3,  col:'#f2a63b' },
+  { n:'Golden Shark', i:'🦈', r:'ULTRA',      lo:90, hi:100, w:1,  col:'#f2d24b' },
+];
+function rollFish() {
+  let total = 0; FISHES.forEach(f => total += f.w);
+  let r = rng() * total;
+  for (const f of FISHES) { r -= f.w; if (r <= 0) return f; }
+  return FISHES[0];
+}
+const fishValue = () => fishJob ? fishJob.pay : 0;
+let dock = null, fishJob = null, fishCooldown = 0, fishTimer = null;
+const fishing = { phase:'idle', t:0, pos:0, dir:1, z0:0, z1:0 };
+// the boat goes on the sand nearest the middle of the beach that has the sea right next to it
+function findDock() {
+  let best = null, bd = 1e9;
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    const c = MAP[z][x];
+    if ((c !== 's' && c !== 'S') || regionOf(x, z) !== 'beach') continue;
+    let water = null;
+    for (const [dx, dz] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) if (at(x + dx, z + dz) === 'w') { water = [x + dx, z + dz]; break; }
+    if (!water) continue;
+    const d = Math.hypot(x - 13, z - 40);
+    if (d < bd) { bd = d; best = { x, z, wx: water[0], wz: water[1] }; }
+  }
+  return best;
+}
+function fishDoor(dt) {
+  if (!dock) return;
+  if (fishCooldown > 0) { fishCooldown -= dt; return; }
+  if (meeting || !$('fishScreen').classList.contains('hide')) return;
+  if (Math.hypot(P.x - wx(dock.x), P.z - wx(dock.z)) < 1.5) openFish();
+}
+function openFish() {
+  stick.id = null; stick.x = stick.y = 0; $('stick').classList.add('hide');
+  fishing.phase = 'idle';
+  drawFish();
+  $('fishScreen').classList.remove('hide');
+  clearInterval(fishTimer); fishTimer = setInterval(fishTick, 30);
+}
+function closeFish() {
+  $('fishScreen').classList.add('hide'); clearInterval(fishTimer); fishTimer = null; fishCooldown = 2.2;
+}
+function drawFish(msg) {
+  const go = $('fishGo'), game = $('fishGame');
+  go.disabled = false;
+  if (!fishJob) {
+    $('fishBig').textContent = '🧑‍✈️';
+    $('fishText').textContent = "Ahoy! I'm Captain Finn. My boat's right here, but I haven't caught a thing. Catch me " + FISH_GOAL + ' fish and I will pay you!';
+    $('fishSub').textContent = 'Each fish pays what it is worth — Common 1–2 up to ULTRA 90–100 · no timer';
+    game.classList.add('hide'); go.textContent = 'Take the job'; return;
+  }
+  if (fishJob.n >= FISH_GOAL) {
+    $('fishBig').textContent = '🧑‍✈️';
+    $('fishText').textContent = (msg ? msg + ' ' : '') + 'That is all ' + FISH_GOAL + ' fish! Give them to Captain Finn.';
+    $('fishSub').textContent = fishJob.list.join(' ') + '  · worth ' + money(fishValue());
+    game.classList.add('hide'); go.textContent = 'Give Finn the fish'; return;
+  }
+  $('fishSub').textContent = 'Fish caught: ' + fishJob.n + '/' + FISH_GOAL + '  ' + fishJob.list.join(' ') +
+    (fishJob.n ? '  · worth ' + money(fishValue()) : '');
+  if (fishing.phase === 'idle') {
+    $('fishBig').textContent = '🎣';
+    $('fishText').textContent = msg || 'Cast your line into the sea.';
+    game.classList.add('hide'); go.textContent = 'Cast your line';
+  } else if (fishing.phase === 'wait') {
+    $('fishBig').textContent = '🌊';
+    $('fishText').textContent = 'Waiting for a bite... don\'t reel yet!';
+    game.classList.add('hide'); go.textContent = 'Reel!';
+  } else {
+    $('fishBig').textContent = '❗';
+    $('fishText').textContent = 'Something ' + (FISHES.indexOf(fishing.fish) >= 4 ? 'BIG ' : '') + 'is biting! Tap REEL when the yellow line is in the coloured zone.';
+    game.classList.remove('hide'); go.textContent = 'REEL!';
+  }
+}
+function fishTick() {
+  const dt = 0.03;
+  if (fishing.phase === 'wait') {
+    fishing.t -= dt;
+    if (fishing.t <= 0) {
+      fishing.phase = 'bite'; fishing.t = 4.5; fishing.pos = 0; fishing.dir = 1;
+      fishing.fish = rollFish();
+      const tier = FISHES.indexOf(fishing.fish);
+      fishing.speed = 0.8 + tier * 0.17;                 // rarer: faster
+      const w = Math.max(0.09, 0.22 - tier * 0.02);      // rarer: smaller green zone
+      $('fishZone').style.background = fishing.fish.col; fishing.z0 = 0.15 + rng() * (0.7 - w); fishing.z1 = fishing.z0 + w;
+      $('fishZone').style.left = (fishing.z0 * 100) + '%'; $('fishZone').style.width = ((fishing.z1 - fishing.z0) * 100) + '%';
+      SOUND.wobble(); drawFish();
+    }
+  } else if (fishing.phase === 'bite') {
+    fishing.t -= dt;
+    fishing.pos += fishing.dir * (fishing.speed || 0.95) * dt;
+    if (fishing.pos > 1) { fishing.pos = 1; fishing.dir = -1; }
+    if (fishing.pos < 0) { fishing.pos = 0; fishing.dir = 1; }
+    $('fishMark').style.left = (fishing.pos * 100) + '%';
+    if (fishing.t <= 0) { fishing.phase = 'idle'; SOUND.free(); drawFish('Too slow — it got away! Cast again.'); }
+  }
+}
+function fishAction() {
+  if (!fishJob) { fishJob = { n: 0, list: [], pay: 0 }; fishing.phase = 'idle'; events.push({ type: 'fishJob' }); return drawFish(); }
+  if (fishJob.n >= FISH_GOAL) {
+    const pay = fishValue();
+    coins += pay; fishJob = null; saveGame(); hudMoney(); SOUND.gotcha();
+    toast('🎣 Captain Finn says thanks! You earn <b>' + money(pay) + '</b>.');
+    setTimeout(() => toast(null), 2600);
+    events.push({ type: 'fishDone', coins });
+    return closeFish();
+  }
+  if (fishing.phase === 'idle') { fishing.phase = 'wait'; fishing.t = 0.9 + rng() * 1.8; return drawFish(); }
+  if (fishing.phase === 'wait') { fishing.phase = 'idle'; SOUND.free(); return drawFish('Too soon! The fish swam off. Cast again.'); }
+  // a bite: did you reel while the line was in the green?
+  if (fishing.pos >= fishing.z0 && fishing.pos <= fishing.z1) {
+    const f = fishing.fish || FISHES[0];
+    const got = f.lo + Math.floor(rng() * (f.hi - f.lo + 1));
+    fishJob.n++; fishJob.list.push(f.i); fishJob.pay += got; fishing.phase = 'idle'; SOUND.gotcha();
+    events.push({ type: 'fish', n: fishJob.n });
+    drawFish('You caught a ' + f.r.toUpperCase() + ' ' + f.n + '! ' + f.i + ' (+' + got + ')');
+  } else {
+    fishing.phase = 'idle'; SOUND.free();
+    drawFish('Missed — it got away! Cast again.');
+  }
+}
+
 function grass(moved) {
   const tx = tileOf(P.x), tz = tileOf(P.z), id = tz * N + tx;
   if (!HIDES.has(at(tx, tz))) { state.walked = 0; state.lastTile = id; return; }
@@ -1344,20 +1839,47 @@ function haveAllButLast() {
 function poolFor(cell) {
   let pool = POOL.filter(d => d.tiles.includes(cell));
   if (!haveAllButLast()) pool = pool.filter(d => !d.lastOne);
+  if (logCount() < 4) pool = pool.filter(d => !d.needFour);   // Jr. waits until you have caught any four
   return pool;
 }
+// Asher kept meeting St. Pirate on the beach and Mech in the Blocklands: they are the common
+// ones there, so they crowded out the rest. Now one you have already caught turns up a lot less,
+// and the one you just met is less likely to pop up again straight away.
+let lastSeen = null;
+function weightOf(d) {
+  let w = d.weight;
+  if (caught.has(d.id)) w *= 0.25;
+  if (d.id === lastSeen) w *= 0.4;
+  return w;
+}
+// Mr. Flyer is 12/10 rare, and Asher wants him to stay that way: he gets one small fixed
+// chance, about 1 in 25, whatever else you have or have not caught.
+const FLYER_CHANCE = 0.04;
 function roll(cell) {
-  const pool = poolFor(cell);
+  let pool = poolFor(cell);
   if (!pool.length) return null;
-  let total = 0; pool.forEach(d => total += d.weight);
+  const flyer = pool.find(d => d.id === 'flyer');
+  if (flyer) {
+    if (lastSeen !== 'flyer' && rng() < FLYER_CHANCE) { lastSeen = 'flyer'; return flyer; }
+    pool = pool.filter(d => d.id !== 'flyer');
+    if (!pool.length) return null;
+  }
+  let total = 0; pool.forEach(d => total += weightOf(d));
   let r = rng() * total;
-  for (const d of pool) { r -= d.weight; if (r <= 0) return d; }
-  return pool[0];
+  let pickD = pool[0];
+  for (const d of pool) { r -= weightOf(d); if (r <= 0) { pickD = d; break; } }
+  lastSeen = pickD.id;
+  return pickD;
 }
 function spawnCreature(x, z, cell) {
-  const d = roll(cell);
+  let d = roll(cell);
   if (!d) return;                       // nothing lives in this cover yet
-  const model = buildCreature(d.id, tune.creatureSize);
+  // Asher: a 0.1% chance — 1 Mech in 1,000 is the Santa Mech. Catching him counts as a Mech,
+  // and unlocks the Santa skin.
+  if (d.id === 'mech' && rng() < 0.001) d = { ...d, name: 'Santa Mech', sprite: '🎅', santa: true };
+  // Asher: 5% — 1 Rage Monster in 20 is the Snowman Rage Monster. He counts as the Rage Monster, and unlocks the snowman skin.
+  if (d.id === 'rage' && rng() < 0.05) d = { ...d, name: 'Snowman Rage Monster', sprite: '⛄', snow: true };
+  const model = buildCreature(d.santa ? 'santamech' : d.snow ? 'snowrage' : d.id, tune.creatureSize);
   const sprite = model || emojiSprite(d.sprite, tune.creatureSize);
   const shadow = blobShadow();
   sprite.position.set(x, 0, z); shadow.position.set(x, 0.02, z);
@@ -1503,8 +2025,9 @@ let mine = null;              // { id, name, sprite, lv, hp, maxHp, atk }
 let spent = new Set();        // worn out in THIS encounter: it cannot be sent straight back in
 const statsFor = (id) => {
   const lv = levels[id] || 1, d = POOL.find(x => x.id === id);
-  return { id, name: d.name, sprite: d.sprite, lv,
-           maxHp: 10 + lv * 5, hp: 10 + lv * 5, atk: 3 + lv * 2 };
+  const band = id === 'ragejr' && hasBand;   // the wristband: Jr. hits a lot harder
+  return { id, name: d.name + (band ? ' 💢' : ''), sprite: d.sprite, lv,
+           maxHp: 10 + lv * 5, hp: 10 + lv * 5, atk: 3 + lv * 2 + (band ? 4 : 0) };
 };
 function showTeam() {
   const list = POOL.filter(d => caught.has(d.id) && !spent.has(d.id));
@@ -1691,6 +2214,18 @@ async function capture() {
   await sleep(900);                           // let it land before the log fills with lines
   if (first) say(foe.name + ' joins your Octo Log. (' + logCount() + '/' + LOG_SLOTS + ')');
   else say(foe.name + ' levels up! Now Lv.' + levels[foe.id] + '.', true);
+  if (foe.snow && !hasBand) {
+    hasBand = true;
+    say('💢 You won the RAGE WRISTBAND! Rage Monster Jr. puts it on and gets RAGE POWER!', true);
+  }
+  if (foe.snow && !hasSnow) {
+    hasSnow = true;
+    say('⛄ You caught the SNOWMAN RAGE MONSTER! The snowman skin is unlocked!', true);
+  }
+  if (foe.santa && !hasSanta) {
+    hasSanta = true;
+    say('🎅 You caught the SANTA MECH! The Santa skin is unlocked!', true);
+  }
   coins += foe.pay || 0;
   say('You earn ' + money(foe.pay || 0) + '.');
   if (rng() < 0.5) {   // Asher's rule: a catch has a 50/50 chance of dropping a Sandstone
@@ -1794,6 +2329,12 @@ $('tradeGo').addEventListener('click', doTrade);
 $('newName').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
 $('carBtn').addEventListener('click', openCar);
 $('carClose').addEventListener('click', closeCar);
+$('rangerYes').addEventListener('click', takeJob);
+$('rangerNo').addEventListener('click', closeRanger);
+$('fishGo').addEventListener('click', fishAction);
+$('fishNo').addEventListener('click', closeFish);
+$('cleanGo').addEventListener('click', startClean);
+$('cleanNo').addEventListener('click', closeClean);
 
 function toast(html) { const el = $('toast'); if (!html) { el.classList.add('hide'); return; } el.innerHTML = html; el.classList.remove('hide'); }
 
@@ -1835,7 +2376,8 @@ const scenes = {
       else { P.px = P.x; P.pz = P.z; P.speed = 0; look.dx = 0; }
       if (popping) faceSpot(dt, state.pending || creature);
       showRegion();
-      if (!meeting && !popping) shopDoor(dt);
+      if (!meeting && !popping) { shopDoor(dt); rangerDoor(dt); fishDoor(dt); cleanDoor(dt); }
+      updateJob(dt); updateClean(dt);
       if (!meeting && creature && creature.popT >= 1 && (pressed('Enter') || pressed('Space'))) meet(); // laptop testing
       updateCreature(dt);
       placeCamera(false, dt);
@@ -1879,9 +2421,9 @@ function showTitle() {
     const b = document.createElement('button');
     b.textContent = sk;
     b.className = (sk === skin ? 'on' : '') + (locked ? ' locked' : '');
-    b.title = locked ? `Catch ${skinUnlockAt(i)} Octomon to unlock` : sk;
+    b.title = locked ? lockText(i) : sk;
     b.onclick = () => {
-      if (locked) { $('skinLine').textContent = `Locked — catch ${skinUnlockAt(i)} Octomon to unlock this one`; return; }
+      if (locked) { $('skinLine').textContent = 'Locked — ' + lockText(i).toLowerCase(); return; }
       setSkin(sk); saveGame(); showTitle();
     };
     row.appendChild(b);
