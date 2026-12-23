@@ -32,6 +32,9 @@
   html, body { margin:0; height:100%; background:#8fd0ff; overflow:hidden; color:var(--bone);
     font-family:var(--body); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   canvas#game { display:block; position:fixed; inset:0; width:100vw; height:100vh; touch-action:none; }
+  /* iPad: stop a quick double tap or a pinch from zooming the whole screen in */
+  * { touch-action: manipulation; }
+  input { font-size:16px; }
   *, *::before, *::after { box-sizing:border-box; }
   .hide { display:none !important; }
 
@@ -393,7 +396,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 15</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 16</p>
   </div>
 </div>
 
@@ -448,6 +451,11 @@
 </div>
 
 <script src="config.js"></script>
+<script>
+// iPad Safari ignores user-scalable=no, so stop pinch and double-tap zoom here
+document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
+document.addEventListener("dblclick", e => e.preventDefault(), { passive: false });
+</script>
 <script type="module">
 'use strict';
 import * as THREE from 'three';
