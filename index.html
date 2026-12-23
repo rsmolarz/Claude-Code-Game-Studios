@@ -247,6 +247,9 @@
   .mine{display:flex; align-items:center; gap:9px; background:var(--ink); border:2px solid #3b4a7a;
     border-radius:10px; padding:7px 10px; margin-top:8px;}
   .mine .ms{font-size:26px; line-height:1;}
+  /* Asher: battles show the 3D models too, not emoji */
+  .sprite img{width:132px; height:132px; display:block;}
+  .mine .ms img{width:44px; height:44px; display:block;}
   .mine .mInfo{flex:1; min-width:0;}
   .mine .mName{font-family:var(--display); font-size:11px; color:var(--bone); margin-bottom:3px;}
   .mine .mHp{font-family:var(--display); font-size:11px; color:var(--muted);}
@@ -1294,6 +1297,8 @@ function picHtml(d) {
   const url = modelPic(d.id);
   return url ? `<img src="${url}" alt="">` : d.sprite;
 }
+// the right 3D picture for a creature in a battle, special forms included
+const battlePic = c => picHtml({ id: c.santa ? 'santamech' : c.snow ? 'snowrage' : c.id, sprite: c.sprite });
 function drawLog() {
   const me = players[current];
   $('logHeading').textContent = me ? me.name.toUpperCase() + "'S OCTOMON INDEX" : 'OCTOMON INDEX';
@@ -1943,7 +1948,7 @@ function encounter(sp) {
   foe = { ...sp, maxHp: hp, hp, base, usedMove: false, wall: false, rebuilt: false };
   turns = 0; busy = false; skipThrow = false;
   mine = null; spent = new Set(); $('mine').classList.add('hide'); hideTeam();
-  const el = $('fSprite'); el.className = 'sprite'; el.textContent = foe.sprite;
+  const el = $('fSprite'); el.className = 'sprite'; el.innerHTML = battlePic(foe);
   $('fName').textContent = 'Wild ' + foe.name;
   $('fTag').textContent = typeLine(foe) + ' · ' + foe.rarity;
   $('log').innerHTML = '';
@@ -2052,7 +2057,7 @@ function sendOut(id) {
   mine = statsFor(id);
   hideTeam();
   $('mine').classList.remove('hide', 'fainted');
-  $('mSprite').textContent = mine.sprite;
+  $('mSprite').innerHTML = battlePic(mine);
   drawMine();
   say('Go, ' + mine.name + '! (Lv.' + mine.lv + ')', true);
   events.push({ type: 'sendout', id, lv: mine.lv });

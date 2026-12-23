@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Offline cache for OCTOMON 3D, so it plays from the iPad home screen with no internet.
 // Bump VERSION whenever a cached file changes; the old cache is deleted on activate.
-const VERSION = 'octomon-3d-v12';   // bumped: four regions, jobs (Ranger, fishing, cleanup), Santa Mech, Snowman Rage Monster, Jr.
+const VERSION = 'octomon-3d-v13';   // bumped: 3D models in battles
 const FILES = [
   './',
   './index.html',
