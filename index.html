@@ -172,6 +172,9 @@
   @media (max-width:480px){ .cards{grid-template-columns:repeat(3,1fr);} }
   .card{background:var(--ink); border:2px solid #3b4a7a; border-radius:10px; padding:8px 4px; text-align:center;}
   .card.empty{opacity:.85; border-style:dashed;}
+  /* Asher: once you catch an Octomon, its square in the index turns green */
+  .card:not(.empty):not(.soon):not(.away){background:#1f5a2c; border-color:#5fd26f;}
+  .card:not(.empty):not(.soon):not(.away) .r{color:#c9f5cf; font-weight:700;}
   .card.away{border-color:#4a3f6b; background:#141027;}
   /* met but not caught: show its shape, not its face */
   .card .s.shadow{filter:brightness(0) saturate(0) opacity(.55); }
