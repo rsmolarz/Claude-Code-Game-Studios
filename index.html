@@ -423,7 +423,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 21</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 23</p>
   </div>
 </div>
 
@@ -1056,6 +1056,12 @@ const MODELS = {
 };
 // SANTA MECH — Asher: "the same thing, but just have a Santa hat." Mech, plus a floppy red
 // hat with a white band and a white bobble, sitting on his head.
+// KING CRAB PANTS: Mr. Crab Pants after 8 Sandstone — a gold crown with gems and a gold belt
+MODELS.kingcrab = MODELS.crab.map(p => p[6] === '#3a2c18' ? [...p.slice(0, 6), '#e8b923'] : p).concat([
+  [0, 1.07, 0, .52, .10, .40, '#e8b923'],                                         // crown band
+  [-.20, 1.17, 0, .08, .12, .08, '#f2c933'], [0, 1.19, 0, .08, .16, .08, '#f2c933'], [.20, 1.17, 0, .08, .12, .08, '#f2c933'],
+  [0, 1.07, .205, .08, .06, .02, '#d1365a'], [-.16, 1.07, .205, .06, .05, .02, '#2f7fd1'], [.16, 1.07, .205, .06, .05, .02, '#3f9b4f'],
+]);
 MODELS.santamech = [
   ...MODELS.mech,
   [0, 1.24, 0, .54, .09, .44, '#f4efe2'],                    // white fur band
@@ -1105,8 +1111,17 @@ function fillMesh(parts, material, pivot) {
   });
   return mesh;
 }
+// SHINY OCTOMON (Asher's cousins' idea): the same model with every colour turned round the wheel
+function ensureModel(id) {
+  if (id === 'crab' && evolved) return MODELS.kingcrab;   // once he evolves, he wears the crown
+  if (MODELS[id] || !id.startsWith('shiny_')) return MODELS[id];
+  const base = MODELS[id.slice(6)]; if (!base) return null;
+  MODELS[id] = base.map(p => { const q = p.slice(); const c = new THREE.Color(p[6]);
+    c.offsetHSL(0.45, 0.15, 0.06); q[6] = '#' + c.getHexString(); return q; });
+  return MODELS[id];
+}
 function buildCreature(id, size) {
-  const parts = MODELS[id];
+  const parts = ensureModel(id);
   if (!parts) return null;
   const g = new THREE.Group();
   const body  = parts.filter(p => !p[7]);
@@ -1234,6 +1249,10 @@ let hasSnow = false;    // caught the Snowman Rage Monster, so the snowman skin 
 let hasBand = false;
 // fainted Octomon stay worn out until you take them to the Octomon Center
 let hurt = new Set();
+// shiny Octomon you have caught, by id
+let shinies = new Set();
+const SHINY_CHANCE = params.get('shiny') ? 1 : 0.01;
+const allShiniesButRage = () => POOL.filter(d => d.id !== 'rage').every(d => shinies.has(d.id));
 const money = n => n.toFixed(2) + ' Octo Money';   // Asher named the money
 const blankPlayer = (name, sk) => ({
   name, skin: sk || SKINS[0], caught: [], levels: {}, missed: [],
@@ -1245,7 +1264,7 @@ function packPlayer() {   // the game in play, written back into the roster
   const p = players[current]; if (!p) return;
   p.skin = skin; p.caught = [...caught]; p.coins = coins;
   p.levels = { ...levels }; p.missed = [...missed];
-  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand; p.hurt = [...hurt];
+  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand; p.hurt = [...hurt]; p.shiny = [...shinies];
 }
 function unpackPlayer(i) {   // and a roster entry loaded into the game
   current = Math.max(0, Math.min(i, players.length - 1));
@@ -1260,6 +1279,7 @@ function unpackPlayer(i) {   // and a roster entry loaded into the game
   coins = Math.max(0, p.coins || 0); sand = Math.max(0, p.sand || 0);
   hasCar = !!p.car; evolved = !!p.evolved; hasSanta = !!p.santa; hasSnow = !!p.snow; hasBand = !!p.band;
   hurt = new Set((p.hurt || []).filter(id => caught.has(id)));
+  shinies = new Set((p.shiny || []).filter(id => POOL.some(d => d.id === id)));
   bag = normaliseBag(p.balls); choosePick();
   skin = SKINS.includes(p.skin) ? p.skin : SKINS[0];
   // King Crab Pants is per player: one child's evolution is not another's
@@ -1356,7 +1376,7 @@ function picFromOwn(sc, cam) {
 function modelPic(id) {
   if (picCache.has(id)) return picCache.get(id);
   let url = null;
-  if (MODELS[id]) {
+  if (ensureModel(id)) {
     const sc = new THREE.Scene();
     sc.add(new THREE.HemisphereLight(0xdff2ff, 0x3f7d3a, 1.4));
     const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(2, 4, 5); sc.add(l);
@@ -1378,12 +1398,13 @@ function picHtml(d) {
   return url ? `<img src="${url}" alt="">` : d.sprite;
 }
 // the right 3D picture for a creature in a battle, special forms included
-const battlePic = c => picHtml({ id: c.santa ? 'santamech' : c.snow ? 'snowrage' : c.id, sprite: c.sprite });
+const battlePic = c => picHtml({ id: c.santa ? 'santamech' : c.snow ? 'snowrage' : c.shiny ? 'shiny_' + c.id : c.id, sprite: c.sprite });
 // catch rate for the index: the odds with a plain ball at full health (Asher's cousins' idea)
-function catchLine(d) {
+function catchLine(d, ultra) {
   const pct = Math.round(d.base * 100);
   const word = pct >= 30 ? 'Easy' : pct >= 20 ? 'Medium' : pct >= 12 ? 'Hard' : 'Very hard';
-  return `<div class="c">Catch rate ${pct}% · ${word}</div>`;
+  return `<div class="c">Catch rate ${pct}% · ${word}</div>` +
+    (ultra || d.id === 'rage' ? '<div class="c">🟡 Ultra ball only</div>' : '');
 }
 function drawLog() {
   const me = players[current];
@@ -1402,6 +1423,7 @@ function drawLog() {
       typeChips(d) +
       `<div class="r">${got ? 'Lv.' + (levels[d.id] || 1) + (hurt.has(d.id) ? ' · 💤 needs healing' : ' · caught') : gotAway ? 'got away' : 'not caught'}</div>` +
       catchLine(d) +
+      (shinies.has(d.id) ? '<div class="c">✨ shiny caught</div>' : '') +
       `<div class="w">${homeOf(d)} · pays ${d.pay}</div>`;
     box.appendChild(el);
   });
@@ -1411,11 +1433,13 @@ function drawLog() {
   [{ id: 'santamech', name: 'Santa Mech', sprite: '🎅', got: hasSanta, base: mechD,
      where: 'Blocky Blocklands · 0.1% of Mechs · unlocks the Santa skin' },
    { id: 'snowrage', name: 'Snowman Rage Monster', sprite: '⛄', got: hasSnow, base: POOL.find(d => d.id === 'rage'),
-     where: 'Deep Dark Forest · 5% of Rage Monsters · unlocks the snowman skin and the Rage Wristband' }].forEach(s => {
+     where: 'Deep Dark Forest · 5% of Rage Monsters · unlocks the snowman skin and the Rage Wristband' },
+   { id: 'shiny_rage', name: 'Shiny Rage Monster', sprite: '✨', got: shinies.has('rage'), base: POOL.find(d => d.id === 'rage'),
+     where: 'Catch every other shiny first (' + POOL.filter(d => d.id !== 'rage' && shinies.has(d.id)).length + '/' + (POOL.length - 1) + '), then 1 in 100 Rage Monsters' }].forEach(s => {
     const el = document.createElement('div');
     el.className = 'card' + (s.got ? '' : ' empty');
     el.innerHTML = `<div class="s">${picHtml(s)}</div><div class="n">${s.name}</div>` + typeChips(s.base) +
-      `<div class="r">${s.got ? 'caught' : 'not caught'}</div>` + catchLine(s.base) + `<div class="w">${s.where}</div>`;
+      `<div class="r">${s.got ? 'caught' : 'not caught'}</div>` + catchLine(s.base, true) + `<div class="w">${s.where}</div>`;
     special.appendChild(el);
   });
   // the ones Asher has designed but that are not in the world yet
@@ -1988,7 +2012,10 @@ function spawnCreature(x, z, cell) {
   if (d.id === 'mech' && rng() < 0.001) d = { ...d, name: 'Santa Mech', sprite: '🎅', santa: true };
   // Asher: 5% — 1 Rage Monster in 20 is the Snowman Rage Monster. He counts as the Rage Monster, and unlocks the snowman skin.
   if (d.id === 'rage' && rng() < 0.05) d = { ...d, name: 'Snowman Rage Monster', sprite: '⛄', snow: true };
-  const model = buildCreature(d.santa ? 'santamech' : d.snow ? 'snowrage' : d.id, tune.creatureSize);
+  // Shiny: 1 in 100. The Shiny Rage Monster only comes once you have caught every other shiny.
+  if (!d.santa && !d.snow && (d.id !== 'rage' || allShiniesButRage()) && rng() < SHINY_CHANCE)
+    d = { ...d, name: 'Shiny ' + d.name, shiny: true };
+  const model = buildCreature(d.santa ? 'santamech' : d.snow ? 'snowrage' : d.shiny ? 'shiny_' + d.id : d.id, tune.creatureSize);
   const sprite = model || emojiSprite(d.sprite, tune.creatureSize);
   const shadow = blobShadow();
   sprite.position.set(x, 0, z); shadow.position.set(x, 0.02, z);
@@ -2053,15 +2080,18 @@ function encounter(sp) {
   $('fName').textContent = 'Wild ' + foe.name;
   $('fTag').textContent = typeLine(foe) + ' · ' + foe.rarity;
   $('log').innerHTML = '';
-  say('A wild ' + foe.name + ' appears!', true);
+  say((foe.shiny ? '✨ ' : '') + 'A wild ' + foe.name + ' appears!' + (foe.shiny ? ' ✨' : ''), true);
   if (foe.move === 'wall') { foe.wall = true; say('Mr. Crab Pants builds a SAND WALL!'); }
+  if (needsUltra(foe)) say('Only an 🟡 Ultra Octoball or a 🌈 Super Duper can catch this one!');
   refresh(); $('fight').classList.remove('hide');
 }
+const needsUltra = f => !!f && (f.id === 'rage' || f.santa || f.snow);
 function odds() { return Math.min(tune.maxOdds, foe.base + (1 - foe.hp / foe.maxHp) * tune.hpOddsBonus); }
 // what the Catch % shows: the bare odds plus whatever the ball in your hand adds
 function shownOdds() {
   const b = ballById(pick);
   if (!b || !ballCount()) return odds();
+  if (needsUltra(foe) && !(b.id === 'ultra' || b.id === 'super')) return 0;
   return b.always ? 1 : Math.min(0.99, odds() + (b.bonus || 0));
 }
 function refresh() {
@@ -2225,6 +2255,11 @@ async function throwBall() {
   if (ballCount() <= 0) { say('No balls left!'); return; }
   choosePick();
   const ball = ballById(pick);
+  // Asher: the Rage Monster, the special forms and the shiny Rage Monster need an Ultra Octoball (or Super Duper)
+  if (needsUltra(foe) && !(pick === 'ultra' || pick === 'super')) {
+    say('The ' + foe.name + ' is too strong for that ball! You need an 🟡 Ultra Octoball or a 🌈 Super Duper.', true);
+    return;
+  }
   busy = true; lock(true);
   // Sand Wall: the ball never reaches him, and you lose it
   if (foe.wall) {
@@ -2330,6 +2365,13 @@ async function capture() {
   if (foe.snow && !hasSnow) {
     hasSnow = true;
     say('⛄ You caught the SNOWMAN RAGE MONSTER! The snowman skin is unlocked!', true);
+  }
+  if (foe.shiny) {
+    const firstShiny = !shinies.has(foe.id);
+    shinies.add(foe.id);
+    say('✨ You caught a SHINY ' + foe.name.replace('Shiny ', '') + '!' + (firstShiny ? ' (' + shinies.size + ' shinies)' : ''), true);
+    if (foe.id === 'rage') say('✨💢 THE SHINY RAGE MONSTER! You caught every shiny!', true);
+    else if (firstShiny && allShiniesButRage()) say('✨ Every shiny caught! The SHINY RAGE MONSTER can appear in the Deep Dark Forest now!', true);
   }
   if (foe.santa && !hasSanta) {
     hasSanta = true;
@@ -2733,6 +2775,7 @@ window.__door = () => ({ x: DOOR.x, z: DOOR.z, cooldown: shopCooldown });
 window.__wallet = () => ({ coins, sand, car: hasCar, evolved, balls: ballCount(), bag: { ...bag }, pick });
 window.__modelInfo = () => creature && ({ id: creature.d.id, model: creature.model, boxes: MODELS[creature.d.id] ? MODELS[creature.d.id].length : 0 });
 window.__spent = () => [...spent];
+window.__shiny = (ids) => { if (ids) { shinies = new Set(ids); } return [...shinies]; };
 window.__hurt = (ids) => { if (ids) { hurt = new Set(ids); } return [...hurt]; };
 window.__battle = () => ({ mine: mine && { id: mine.id, lv: mine.lv, hp: mine.hp, maxHp: mine.maxHp, atk: mine.atk }, foeHp: foe && foe.hp });
 window.__sendOut = id => sendOut(id);
@@ -2766,12 +2809,13 @@ window.game = {
   get region() { return regionAtPlayer(); },
   warp(tx, tz) { P.x = P.px = wx(tx); P.z = P.pz = wx(tz); P.speed = 0; placeCamera(true); showRegion(); },
   spawn(id, dist = 2.2) {   // put a named Octomon in front of the player, to check its move
-    const d = POOL.find(p => p.id === id); if (!d) return false;
+    let d = POOL.find(p => p.id === id); if (!d) return false;
+    if (params.get('shiny')) d = { ...d, name: 'Shiny ' + d.name, shiny: true };
     if (creature) removeCreature();
     spawnCreature(P.x + P.fx * dist, P.z + P.fz * dist, d.tiles[0]);
     if (creature) {
       scene3.remove(creature.sprite);
-      const m = buildCreature(d.id, tune.creatureSize) || emojiSprite(d.sprite, tune.creatureSize);
+      const m = buildCreature(d.shiny ? 'shiny_' + d.id : d.id, tune.creatureSize) || emojiSprite(d.sprite, tune.creatureSize);
       m.position.set(creature.x, 0, creature.z); scene3.add(m);
       creature.d = d; creature.sprite = m; creature.model = !!MODELS[d.id]; creature.popT = 1;
     }
