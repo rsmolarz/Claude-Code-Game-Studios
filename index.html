@@ -233,6 +233,10 @@
     display:flex; align-items:center; gap:4px; min-width:0;}
   .strip .chip b{font-family:var(--display); font-size:11px; color:var(--muted);}
   .strip .chip.on{border-color:var(--amber); background:#2b2140;}
+  .strip .stripHead{width:100%; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em;}
+  .strip .chip{display:flex; align-items:center; gap:5px; padding:6px 9px;}
+  .strip .chip .bi{font-size:20px;} .strip .chip .bn{font-size:12px; color:var(--bone);}
+  .strip .chip:disabled{opacity:.35; cursor:default;}
   .strip .chip.on b{color:var(--amber);}
   .price{color:#f2d24b; font-family:var(--display); font-size:12px;}
   #shopLog:empty{display:none;}
@@ -419,7 +423,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 20</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 21</p>
   </div>
 </div>
 
@@ -2097,19 +2101,18 @@ function takeBalls(n) {
 // the row of balls in a fight: tap one to pick which to throw
 function drawBallStrip() {
   const box = $('ballStrip'); if (!box) return;
-  const have = BALLS.filter(b => (bag[b.id] || 0) > 0);
-  box.innerHTML = '';
-  if (have.length < 2) box.classList.add('hide');
-  else {
-    box.classList.remove('hide');
-    for (const b of have) {
-      const el = document.createElement('button');
-      el.className = 'chip' + (b.id === pick ? ' on' : '');
-      el.innerHTML = b.icon + '<b>' + bag[b.id] + '</b>';
-      el.title = b.name;
-      el.onclick = () => { if (!busy) { pick = b.id; refresh(); } };
-      box.appendChild(el);
-    }
+  // Asher: always show every kind of ball you could throw, how many you have, and let you pick
+  box.innerHTML = '<div class="stripHead">Pick your ball:</div>';
+  box.classList.remove('hide');
+  for (const b of BALLS) {
+    const n = bag[b.id] || 0;
+    const el = document.createElement('button');
+    el.className = 'chip' + (b.id === pick && n > 0 ? ' on' : '');
+    el.disabled = n <= 0;
+    el.innerHTML = '<span class="bi">' + b.icon + '</span><span class="bn">' + b.name.replace(' Octoball', '').replace(' ball', '') + '</span><b>×' + n + '</b>';
+    el.title = b.name;
+    el.onclick = () => { if (!busy && n > 0) { pick = b.id; refresh(); } };
+    box.appendChild(el);
   }
   const p = ballById(pick);
   $('bBall').textContent = (bag[pick] || 0) > 0 ? 'Throw ' + p.name : 'No balls left';
