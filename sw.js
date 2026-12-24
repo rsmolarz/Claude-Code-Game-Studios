@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Offline cache for OCTOMON 3D, so it plays from the iPad home screen with no internet.
 // Bump VERSION whenever a cached file changes; the old cache is deleted on activate.
-const VERSION = 'octomon-3d-v25';   // bumped: no zooming on iPad
+const VERSION = 'octomon-3d-v26';   // bumped: no zooming on iPad
 const FILES = [
   './',
   './index.html',
