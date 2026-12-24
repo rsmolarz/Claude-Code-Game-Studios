@@ -221,8 +221,8 @@
   .evo{margin-top:4px; font-size:12px; padding:6px 8px; border-radius:7px; border:none; cursor:pointer;
     background:#d9a521; color:#14121f; font-weight:700;}
   .evo:disabled{background:#3b4a7a; color:#9fb0c9; cursor:default;}
-  /* the mini map (Asher's idea): top left, under the Team button */
-  #mini{position:fixed; top:calc(108px + env(safe-area-inset-top,0px)); left:calc(14px + env(safe-area-inset-left,0px)); z-index:6;
+  /* the mini map (Asher's idea): bottom right, above the camera hint */
+  #mini{position:fixed; bottom:calc(44px + env(safe-area-inset-bottom,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
     width:170px; height:170px; border-radius:10px; border:3px solid #212a4a; background:#14182e; box-shadow:0 2px 8px rgba(0,0,0,.35);}
   #carBtn{position:fixed; top:calc(116px + env(safe-area-inset-top,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
     font-size:24px; padding:10px 14px; margin:0; border-radius:9px; background:var(--edge);
@@ -435,7 +435,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 28</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 29</p>
   </div>
 </div>
 
