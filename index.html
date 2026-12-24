@@ -420,10 +420,12 @@
     <p class="sub" id="logNote"></p>
     <p class="sub soonHead">Special forms</p>
     <div id="special" class="cards"></div>
+    <p class="sub soonHead">✨ Shiny forms</p>
+    <div id="shinyCards" class="cards"></div>
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 23</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 24</p>
   </div>
 </div>
 
@@ -1434,13 +1436,28 @@ function drawLog() {
      where: 'Blocky Blocklands · 0.1% of Mechs · unlocks the Santa skin' },
    { id: 'snowrage', name: 'Snowman Rage Monster', sprite: '⛄', got: hasSnow, base: POOL.find(d => d.id === 'rage'),
      where: 'Deep Dark Forest · 5% of Rage Monsters · unlocks the snowman skin and the Rage Wristband' },
-   { id: 'shiny_rage', name: 'Shiny Rage Monster', sprite: '✨', got: shinies.has('rage'), base: POOL.find(d => d.id === 'rage'),
-     where: 'Catch every other shiny first (' + POOL.filter(d => d.id !== 'rage' && shinies.has(d.id)).length + '/' + (POOL.length - 1) + '), then 1 in 100 Rage Monsters' }].forEach(s => {
+   { id: 'kingcrab', name: 'King Crab Pants', sprite: '👑', got: evolved, base: POOL.find(d => d.id === 'crab'), evo: true,
+     where: 'Evolve Mr. Crab Pants with ' + SAND_TO_EVOLVE + ' Sandstone in 🎒 Team' }].forEach(s => {
     const el = document.createElement('div');
     el.className = 'card' + (s.got ? '' : ' empty');
     el.innerHTML = `<div class="s">${picHtml(s)}</div><div class="n">${s.name}</div>` + typeChips(s.base) +
-      `<div class="r">${s.got ? 'caught' : 'not caught'}</div>` + catchLine(s.base, true) + `<div class="w">${s.where}</div>`;
+      `<div class="r">${s.evo ? (s.got ? '✨ evolved' : 'not evolved yet') : s.got ? 'caught' : 'not caught'}</div>` + (s.evo ? '' : catchLine(s.base, true)) + `<div class="w">${s.where}</div>`;
     special.appendChild(el);
+  });
+  // every shiny form, in index order (Asher asked to see them all); the Shiny Rage Monster is last
+  const shBox = $('shinyCards'); shBox.innerHTML = '';
+  const others = POOL.filter(d => d.id !== 'rage');
+  const gotOthers = others.filter(d => shinies.has(d.id)).length;
+  [...others, POOL.find(d => d.id === 'rage')].forEach(d => {
+    const got = shinies.has(d.id);
+    const el = document.createElement('div');
+    el.className = 'card' + (got ? '' : ' empty');
+    const where = d.id === 'rage'
+      ? 'Catch every other shiny first (' + gotOthers + '/' + others.length + '), then 1 in 100 Rage Monsters'
+      : '1 in 100 chance';
+    el.innerHTML = `<div class="s">${picHtml({ id: 'shiny_' + d.id, sprite: '✨' })}</div><div class="n">Shiny ${d.name}</div>` +
+      typeChips(d) + `<div class="r">${got ? '✨ caught' : 'not caught'}</div>` + catchLine(d) + `<div class="w">${where}</div>`;
+    shBox.appendChild(el);
   });
   // the ones Asher has designed but that are not in the world yet
   const soon = $('soon'); soon.innerHTML = '';
