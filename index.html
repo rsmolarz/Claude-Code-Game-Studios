@@ -200,6 +200,21 @@
   .ty.todo{--ty:#6b7a8f; font-style:italic;}
 
   /* the shop and the Hypercar */
+  /* the Team bar: a side panel with your Octomon, where you evolve them (Asher's idea) */
+  #teamBtn{position:fixed; top:calc(56px + env(safe-area-inset-top,0px)); left:calc(14px + env(safe-area-inset-left,0px)); z-index:6;
+    font-family:var(--display); font-size:17px; font-weight:700; padding:10px 14px; margin:0; border-radius:9px;
+    background:var(--edge); color:var(--bone); border:none; border-bottom:3px solid #212a4a; cursor:pointer;}
+  #teamBar{position:fixed; top:0; bottom:0; left:0; width:min(290px, 82vw); z-index:20; overflow-y:auto;
+    background:rgba(20,24,46,.97); border-right:2px solid #3b4a7a; padding:calc(14px + env(safe-area-inset-top,0px)) 12px 20px;
+    box-shadow:6px 0 24px rgba(0,0,0,.4);}
+  #teamBar h3{font-family:var(--display); color:var(--amber); margin:0 0 4px; font-size:18px;}
+  .tmRow{display:flex; gap:8px; align-items:center; background:var(--ink); border:2px solid #3b4a7a; border-radius:10px; padding:6px; margin:6px 0;}
+  .tmRow.hurt{opacity:.6;}
+  .tmRow .s img{width:54px; height:54px; display:block;} .tmRow .s{font-size:38px; width:54px; text-align:center;}
+  .tmRow .n{font-weight:700; font-size:14px;} .tmRow .r{font-size:11px; color:var(--muted);}
+  .evo{margin-top:4px; font-size:12px; padding:6px 8px; border-radius:7px; border:none; cursor:pointer;
+    background:#d9a521; color:#14121f; font-weight:700;}
+  .evo:disabled{background:#3b4a7a; color:#9fb0c9; cursor:default;}
   #carBtn{position:fixed; top:calc(116px + env(safe-area-inset-top,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
     font-size:24px; padding:10px 14px; margin:0; border-radius:9px; background:var(--edge);
     border:none; border-bottom:3px solid #212a4a; cursor:pointer;}
@@ -297,6 +312,13 @@
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
 <button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/9</button>
 <button id="carBtn" class="hide">🏎️</button>
+<button id="teamBtn" class="hide">🎒 Team</button>
+<aside id="teamBar" class="hide">
+  <h3>🎒 MY OCTOMON</h3>
+  <p class="sub" id="teamSand" style="margin:0 0 6px;"></p>
+  <div id="teamList"></div>
+  <button class="primary" id="teamClose" style="margin-top:10px; width:100%;">Close</button>
+</aside>
 <div id="jobLine" class="hide"></div>
 <div id="cleanLine" class="hide"></div>
 
@@ -397,7 +419,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 19</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 20</p>
   </div>
 </div>
 
@@ -1270,6 +1292,7 @@ function loadGame() {
   } catch (e) { players = []; caught = new Set(); coins = sand = 0; hasCar = evolved = false; }
 }
 // Mr. Crab Pants' special evolution: Asher's rule — eight Sandstone, and you must have caught him.
+const canEvolve = () => !evolved && sand >= SAND_TO_EVOLVE && caught.has('crab');
 function checkEvolve() {
   if (evolved || sand < SAND_TO_EVOLVE || !caught.has('crab')) return false;
   sand -= SAND_TO_EVOLVE; evolved = true;
@@ -1448,9 +1471,9 @@ function buy(it) {
     ? 'The Hypercar is yours! Drive to any region from the 🏎️ button.'
     : 'Bought a ' + it.name + '.';
   $('shopLog').appendChild(p);
-  if (it.id === 'sand' && checkEvolve()) {
+  if (it.id === 'sand' && canEvolve()) {
     const q = document.createElement('p'); q.className = 'hit';
-    q.textContent = SAND_TO_EVOLVE + ' Sandstone used — MR. CRAB PANTS EVOLVED into KING CRAB PANTS!';
+    q.textContent = 'You have ' + SAND_TO_EVOLVE + ' Sandstone! Open 🎒 Team to evolve Mr. Crab Pants.';
     $('shopLog').appendChild(q);
   }
   events.push({ type: 'buy', id: it.id, coins });
@@ -2315,7 +2338,7 @@ async function capture() {
     sand++;
     say('It dropped a Sandstone! (' + sand + '/' + SAND_TO_EVOLVE + ')');
   }
-  if (checkEvolve()) say(SAND_TO_EVOLVE + ' Sandstone used — MR. CRAB PANTS EVOLVED into KING CRAB PANTS!', true);
+  if (canEvolve()) say('You have ' + SAND_TO_EVOLVE + ' Sandstone! Open 🎒 Team to evolve Mr. Crab Pants.', true);
   saveGame(); hudLog(); hudMoney();
   events.push({ type: 'caught', id: foe.id, total: logCount() });
   const done = POOL.every(d => caught.has(d.id));
@@ -2404,6 +2427,40 @@ function closeLog() { $('logScreen').classList.add('hide');
 }
 $('logBtn').addEventListener('click', openLog);
 $('logClose').addEventListener('click', closeLog);
+
+// ---- THE TEAM BAR: every Octomon you have, and the button to evolve the ones that can -----
+// Only Mr. Crab Pants has an evolution so far (8 Sandstone -> King Crab Pants); add more to EVOS.
+const EVOS = { crab: { cost: SAND_TO_EVOLVE, to: 'King Crab Pants', done: () => evolved, go: () => checkEvolve() } };
+function drawTeamBar() {
+  $('teamSand').textContent = '🟨 Sandstone: ' + sand;
+  const box = $('teamList'); box.innerHTML = '';
+  const mine = POOL.filter(d => caught.has(d.id));
+  if (!mine.length) { box.innerHTML = '<p class="sub">No Octomon yet. Go catch some!</p>'; return; }
+  mine.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'tmRow' + (hurt.has(d.id) ? ' hurt' : '');
+    const st = statsFor(d.id), evo = EVOS[d.id];
+    let evoHtml = '';
+    if (evo && !evo.done()) {
+      const ok = sand >= evo.cost;
+      evoHtml = `<button class="evo" data-id="${d.id}" ${ok ? '' : 'disabled'}>✨ Evolve (${sand}/${evo.cost} 🟨)</button>`;
+    } else if (evo) evoHtml = '<div class="r">✨ Evolved!</div>';
+    row.innerHTML = `<div class="s">${picHtml(d)}</div><div><div class="n">${d.name}</div>` +
+      `<div class="r">Lv.${st.lv} · ${st.maxHp} HP${hurt.has(d.id) ? ' · 💤 needs healing' : ''}</div>${evoHtml}</div>`;
+    box.appendChild(row);
+  });
+  box.querySelectorAll('.evo').forEach(b => b.onclick = () => {
+    const evo = EVOS[b.dataset.id];
+    if (evo && evo.go()) {
+      toast('✨ <b>' + evo.to.toUpperCase() + '!</b> Your Octomon evolved!'); setTimeout(() => toast(null), 2800);
+      picCache.clear(); drawTeamBar(); hud(); hudMoney();
+    }
+  });
+}
+function openTeam() { stick.id = null; stick.x = stick.y = 0; drawTeamBar(); $('teamBar').classList.remove('hide'); $('teamBtn').classList.add('hide'); }
+function closeTeam() { $('teamBar').classList.add('hide'); if (scene === 'play') $('teamBtn').classList.remove('hide'); }
+$('teamBtn').addEventListener('click', openTeam);
+$('teamClose').addEventListener('click', closeTeam);
 $('shopClose').addEventListener('click', closeShop);
 $('addGo').addEventListener('click', addPlayer);
 $('tradeBtn').addEventListener('click', openTrade);
@@ -2474,7 +2531,7 @@ const scenes = {
 function startPlay() {
   reset(); scene = 'play';
   $('title').classList.add('hide');
-  ['region', 'hint', 'balls', 'logBtn'].forEach(id => $(id).classList.remove('hide'));
+  ['region', 'hint', 'balls', 'logBtn', 'teamBtn'].forEach(id => $(id).classList.remove('hide'));
   hudLog(); hudMoney(); showRegion();
   events.push({ type: 'scene', name: 'play' });
 }
