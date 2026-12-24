@@ -397,7 +397,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 18</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 19</p>
   </div>
 </div>
 
@@ -636,7 +636,9 @@ const SHOP = { x0:MID + 2, x1:MID + 5, z0:MID - 5, z1:MID - 2 };
 const START = { x: MID, z: MID + 4 };              // on the path, just south of the crossroads
 // the Ranger Station, across the path from the shop
 const RANGER = { x0:MID - 6, x1:MID - 3, z0:MID - 5, z1:MID - 2 };
-const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q']);
+// the Octomon Center: heals your team (Asher asked for one). South-east of the crossroads.
+const CENTER = { x0:MID + 2, x1:MID + 5, z0:MID + 2, z1:MID + 5 };
+const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q', 'O']);
 const HIDES = new Set(['H', 'F', 'S', 'B']);
 
 // The four regions meet at the crossroads: forest north-west, grasslands north-east,
@@ -690,6 +692,8 @@ function makeMap() {
       if (onPathTile(x, z)) c = 'p';
       if (x >= SHOP.x0 && x <= SHOP.x1 && z >= SHOP.z0 && z <= SHOP.z1) c = 'K';
       if (x >= RANGER.x0 && x <= RANGER.x1 && z >= RANGER.z0 && z <= RANGER.z1) c = 'Q';
+      if (x >= CENTER.x0 && x <= CENTER.x1 && z >= CENTER.z0 && z <= CENTER.z1) c = 'O';
+      if (x === CENTER.x0 - 1 && z >= CENTER.z0 && z <= CENTER.z1) c = 'b';   // a clear step up to its door
       if (edge < 2 || (edge === 2 && rng() < 0.45)) c = 'T';
       row.push(c);
     }
@@ -810,6 +814,17 @@ function buildWorld() {
   rDoor.position.set(rx + 1.2, 0.8, rz + 2.01); rDoor.scale.set(0.9, 1.6, 0.05);
   const rSign = emojiSprite('🧭', 1.6); rSign.position.set(rx, 3.15, rz);
   worldGroup.add(rWalls, rRoof, rDoor, rSign);
+
+  // the Octomon Center: white walls, a red roof and a heart on top; the door faces the path
+  const cx = (wx(CENTER.x0) + wx(CENTER.x1)) / 2, cz = (wx(CENTER.z0) + wx(CENTER.z1)) / 2;
+  const cWalls = new THREE.Mesh(box, mat()); cWalls.material.color.set('#f4efe2');
+  cWalls.position.set(cx, 1.3, cz); cWalls.scale.set(4, 2.6, 4);
+  const cRoof = new THREE.Mesh(box, mat()); cRoof.material.color.set('#d8423a');
+  cRoof.position.set(cx, 2.85, cz); cRoof.scale.set(4.6, 0.5, 4.6);
+  const cDoor = new THREE.Mesh(box, mat()); cDoor.material.color.set('#d8423a');
+  cDoor.position.set(cx - 2.01, 0.8, cz); cDoor.scale.set(0.05, 1.6, 0.9);
+  const cSign = emojiSprite('❤️', 1.6); cSign.position.set(cx, 3.15, cz);
+  worldGroup.add(cWalls, cRoof, cDoor, cSign);
 
   // the cleanup crew's big bin, on the east road at the edge of the Blocky Blocklands
   const binMesh = new THREE.Mesh(box, mat()); binMesh.material.color.set('#3f7d3a');
@@ -1191,6 +1206,8 @@ let hasSnow = false;    // caught the Snowman Rage Monster, so the snowman skin 
 // THE RAGE WRISTBAND (Asher's idea): ONLY catching the Snowman Rage Monster wins it. Rage
 // Monster Jr. puts it on and gets Rage Power, so he has every type, like the big one.
 let hasBand = false;
+// fainted Octomon stay worn out until you take them to the Octomon Center
+let hurt = new Set();
 const money = n => n.toFixed(2) + ' Octo Money';   // Asher named the money
 const blankPlayer = (name, sk) => ({
   name, skin: sk || SKINS[0], caught: [], levels: {}, missed: [],
@@ -1202,7 +1219,7 @@ function packPlayer() {   // the game in play, written back into the roster
   const p = players[current]; if (!p) return;
   p.skin = skin; p.caught = [...caught]; p.coins = coins;
   p.levels = { ...levels }; p.missed = [...missed];
-  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand;
+  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand; p.hurt = [...hurt];
 }
 function unpackPlayer(i) {   // and a roster entry loaded into the game
   current = Math.max(0, Math.min(i, players.length - 1));
@@ -1216,6 +1233,7 @@ function unpackPlayer(i) {   // and a roster entry loaded into the game
   missed = new Set((p.missed || []).filter(id => POOL.some(d => d.id === id) && !caught.has(id)));
   coins = Math.max(0, p.coins || 0); sand = Math.max(0, p.sand || 0);
   hasCar = !!p.car; evolved = !!p.evolved; hasSanta = !!p.santa; hasSnow = !!p.snow; hasBand = !!p.band;
+  hurt = new Set((p.hurt || []).filter(id => caught.has(id)));
   bag = normaliseBag(p.balls); choosePick();
   skin = SKINS.includes(p.skin) ? p.skin : SKINS[0];
   // King Crab Pants is per player: one child's evolution is not another's
@@ -1355,7 +1373,7 @@ function drawLog() {
       `<div class="s">${picHtml(d)}</div>` +   // Asher: show every Octomon, caught or not, in 3D
       `<div class="n">${d.name}</div>` +
       typeChips(d) +
-      `<div class="r">${got ? 'Lv.' + (levels[d.id] || 1) + ' · caught' : gotAway ? 'got away' : 'not caught'}</div>` +
+      `<div class="r">${got ? 'Lv.' + (levels[d.id] || 1) + (hurt.has(d.id) ? ' · 💤 needs healing' : ' · caught') : gotAway ? 'got away' : 'not caught'}</div>` +
       catchLine(d) +
       `<div class="w">${homeOf(d)} · pays ${d.pay}</div>`;
     box.appendChild(el);
@@ -1530,6 +1548,20 @@ function shopDoor(dt) {
   if (shopCooldown > 0) { shopCooldown -= dt; return; }
   if (meeting || !$('shopScreen').classList.contains('hide')) return;
   if (Math.hypot(P.x - DOOR.x, P.z - DOOR.z) < 1.6) openShop();
+}
+
+// ---- THE OCTOMON CENTER: walk in the door and your whole team is healed -------------------
+const CDOOR = { x: (wx(CENTER.x0) + wx(CENTER.x1)) / 2 - 2.4, z: (wx(CENTER.z0) + wx(CENTER.z1)) / 2 };
+let centerCooldown = 0;
+function centerDoor(dt) {
+  if (centerCooldown > 0) { centerCooldown -= dt; return; }
+  if (meeting || Math.hypot(P.x - CDOOR.x, P.z - CDOOR.z) >= 1.6) return;
+  centerCooldown = 4;
+  const n = hurt.size;
+  hurt.clear(); saveGame();
+  toast(n ? '❤️ <b>Octomon Center</b>: ' + n + (n === 1 ? ' Octomon is' : ' Octomon are') + ' all healed up!'
+          : '❤️ <b>Octomon Center</b>: your team is already healthy!');
+  setTimeout(() => toast(''), 3000);
 }
 
 // ---- JOB: Octomon Ranger (Asher's pick) ----------------------------------------------------
@@ -1989,7 +2021,7 @@ function encounter(sp) {
   const base = sp.id === 'grasslet' ? tune.grassletBase : sp.base;
   foe = { ...sp, maxHp: hp, hp, base, usedMove: false, wall: false, rebuilt: false };
   turns = 0; busy = false; skipThrow = false;
-  mine = null; spent = new Set(); $('mine').classList.add('hide'); hideTeam();
+  mine = null; spent = new Set(hurt); $('mine').classList.add('hide'); hideTeam();
   const el = $('fSprite'); el.className = 'sprite'; el.innerHTML = battlePic(foe);
   $('fName').textContent = 'Wild ' + foe.name;
   $('fTag').textContent = typeLine(foe) + ' · ' + foe.rarity;
@@ -2134,8 +2166,9 @@ async function attack() {
   if (mine.hp <= 0) {
     el.classList.add('fainted');
     spent.add(mine.id);     // worn out: no sending it straight back in at full health
+    hurt.add(mine.id); saveGame();   // and it stays worn out until the Octomon Center heals it
     const left = POOL.filter(d => caught.has(d.id) && !spent.has(d.id)).length;
-    say(mine.name + ' is worn out and comes back.' + (left ? ' Send out another, or weaken it yourself.' : ' Weaken it yourself now.'), true);
+    say(mine.name + ' is worn out and comes back.' + (left ? ' Send out another, or weaken it yourself.' : ' Weaken it yourself now. Heal your team at the Octomon Center ❤️.'), true);
     events.push({ type: 'fainted', id: mine.id });
     mine = null;
   }
@@ -2426,7 +2459,7 @@ const scenes = {
       else { P.px = P.x; P.pz = P.z; P.speed = 0; look.dx = 0; }
       if (popping) faceSpot(dt, state.pending || creature);
       showRegion();
-      if (!meeting && !popping) { shopDoor(dt); rangerDoor(dt); fishDoor(dt); cleanDoor(dt); }
+      if (!meeting && !popping) { shopDoor(dt); rangerDoor(dt); centerDoor(dt); fishDoor(dt); cleanDoor(dt); }
       updateJob(dt); updateClean(dt);
       if (!meeting && creature && creature.popT >= 1 && (pressed('Enter') || pressed('Space'))) meet(); // laptop testing
       updateCreature(dt);
@@ -2640,6 +2673,7 @@ window.__door = () => ({ x: DOOR.x, z: DOOR.z, cooldown: shopCooldown });
 window.__wallet = () => ({ coins, sand, car: hasCar, evolved, balls: ballCount(), bag: { ...bag }, pick });
 window.__modelInfo = () => creature && ({ id: creature.d.id, model: creature.model, boxes: MODELS[creature.d.id] ? MODELS[creature.d.id].length : 0 });
 window.__spent = () => [...spent];
+window.__hurt = (ids) => { if (ids) { hurt = new Set(ids); } return [...hurt]; };
 window.__battle = () => ({ mine: mine && { id: mine.id, lv: mine.lv, hp: mine.hp, maxHp: mine.maxHp, atk: mine.atk }, foeHp: foe && foe.hp });
 window.__sendOut = id => sendOut(id);
 window.__attack = () => attack();
