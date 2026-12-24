@@ -173,6 +173,7 @@
 
   .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
   @media (max-width:480px){ .cards{grid-template-columns:repeat(3,1fr);} }
+  .card .c{font-size:10px; color:#ffd27a; margin-top:2px; font-weight:700;}
   .card{background:var(--ink); border:2px solid #3b4a7a; border-radius:10px; padding:8px 4px; text-align:center;}
   .card.empty{opacity:.85; border-style:dashed;}
   /* Asher: once you catch an Octomon, its square in the index turns green */
@@ -396,7 +397,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 16</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 18</p>
   </div>
 </div>
 
@@ -1333,6 +1334,12 @@ function picHtml(d) {
 }
 // the right 3D picture for a creature in a battle, special forms included
 const battlePic = c => picHtml({ id: c.santa ? 'santamech' : c.snow ? 'snowrage' : c.id, sprite: c.sprite });
+// catch rate for the index: the odds with a plain ball at full health (Asher's cousins' idea)
+function catchLine(d) {
+  const pct = Math.round(d.base * 100);
+  const word = pct >= 30 ? 'Easy' : pct >= 20 ? 'Medium' : pct >= 12 ? 'Hard' : 'Very hard';
+  return `<div class="c">Catch rate ${pct}% · ${word}</div>`;
+}
 function drawLog() {
   const me = players[current];
   $('logHeading').textContent = me ? me.name.toUpperCase() + "'S OCTOMON INDEX" : 'OCTOMON INDEX';
@@ -1349,6 +1356,7 @@ function drawLog() {
       `<div class="n">${d.name}</div>` +
       typeChips(d) +
       `<div class="r">${got ? 'Lv.' + (levels[d.id] || 1) + ' · caught' : gotAway ? 'got away' : 'not caught'}</div>` +
+      catchLine(d) +
       `<div class="w">${homeOf(d)} · pays ${d.pay}</div>`;
     box.appendChild(el);
   });
@@ -1362,7 +1370,7 @@ function drawLog() {
     const el = document.createElement('div');
     el.className = 'card' + (s.got ? '' : ' empty');
     el.innerHTML = `<div class="s">${picHtml(s)}</div><div class="n">${s.name}</div>` + typeChips(s.base) +
-      `<div class="r">${s.got ? 'caught' : 'not caught'}</div><div class="w">${s.where}</div>`;
+      `<div class="r">${s.got ? 'caught' : 'not caught'}</div>` + catchLine(s.base) + `<div class="w">${s.where}</div>`;
     special.appendChild(el);
   });
   // the ones Asher has designed but that are not in the world yet
