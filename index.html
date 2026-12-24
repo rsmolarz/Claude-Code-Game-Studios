@@ -220,7 +220,6 @@
   .tmRow .n{font-weight:700; font-size:14px;} .tmRow .r{font-size:11px; color:var(--muted);}
   .evo{margin-top:4px; font-size:12px; padding:6px 8px; border-radius:7px; border:none; cursor:pointer;
     background:#d9a521; color:#14121f; font-weight:700;}
-  .evo.eat{background:#e0503c; color:#f4efe2; margin-left:4px;}
   .evo:disabled{background:#3b4a7a; color:#9fb0c9; cursor:default;}
   #carBtn{position:fixed; top:calc(116px + env(safe-area-inset-top,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
     font-size:24px; padding:10px 14px; margin:0; border-radius:9px; background:var(--edge);
@@ -432,7 +431,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 26</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 25</p>
   </div>
 </div>
 
@@ -2527,17 +2526,6 @@ $('logClose').addEventListener('click', closeLog);
 // ---- THE TEAM BAR: every Octomon you have, and the button to evolve the ones that can -----
 // Only Mr. Crab Pants has an evolution so far (8 Sandstone -> King Crab Pants); add more to EVOS.
 const EVOS = { crab: { cost: SAND_TO_EVOLVE, to: 'King Crab Pants', done: () => evolved, go: () => checkEvolve() } };
-const EAT_LINES = {
-  grasslet: ['tastes like salad and hops right back out', 'tickles your tongue and escapes'],
-  swoopy:   ['flaps out of your mouth and does a loop-the-loop', 'is all feathers. Bleh!'],
-  pirate:   ['says "ARRR, not today!" and hooks your sandwich instead', 'tastes like salty sea water'],
-  taco:     ['makes it RAIN TACOS so you eat those instead', 'says "eat a taco, not a Tacoman!"'],
-  crab:     ['pinches your nose and scuttles away', 'builds a sand wall around your mouth'],
-  mech:     ['is made of metal. Ouch, your teeth!', 'beeps "ERROR: NOT A SNACK"'],
-  flyer:    ['flies away before you can take a bite', 'tastes like clouds'],
-  rage:     ['gets SO angry your sandwich explodes', 'RAAAWRS so loud you drop your fork'],
-  ragejr:   ['wrestles the fork out of your hand', 'is too spicy. Your face turns red!'],
-};
 function drawTeamBar() {
   $('teamSand').textContent = '🟨 Sandstone: ' + sand;
   const box = $('teamList'); box.innerHTML = '';
@@ -2553,18 +2541,10 @@ function drawTeamBar() {
       evoHtml = `<button class="evo" data-id="${d.id}" ${ok ? '' : 'disabled'}>✨ Evolve (${sand}/${evo.cost} 🟨)</button>`;
     } else if (evo) evoHtml = '<div class="r">✨ Evolved!</div>';
     row.innerHTML = `<div class="s">${picHtml(d)}</div><div><div class="n">${d.name}</div>` +
-      `<div class="r">Lv.${st.lv} · ${st.maxHp} HP${hurt.has(d.id) ? ' · 💤 needs healing' : ''}</div>${evoHtml}` +
-      `<button class="evo eat" data-eat="${d.id}">😋 Eat</button></div>`;
+      `<div class="r">Lv.${st.lv} · ${st.maxHp} HP${hurt.has(d.id) ? ' · 💤 needs healing' : ''}</div>${evoHtml}</div>`;
     box.appendChild(row);
   });
-  // the cousins wanted to eat Octomon: you try, but they always get away, so nobody loses anything
-  box.querySelectorAll('.eat').forEach(b => b.onclick = () => {
-    const d = POOL.find(x => x.id === b.dataset.eat);
-    const lines = EAT_LINES[d.id] || ['wriggles out of your hands and runs off laughing'];
-    toast('😋 You try to eat <b>' + d.name + '</b>... it ' + lines[Math.floor(Math.random() * lines.length)] + '!');
-    setTimeout(() => toast(null), 3200);
-  });
-  box.querySelectorAll('.evo:not(.eat)').forEach(b => b.onclick = () => {
+  box.querySelectorAll('.evo').forEach(b => b.onclick = () => {
     const evo = EVOS[b.dataset.id];
     if (evo && evo.go()) {
       toast('✨ <b>' + evo.to.toUpperCase() + '!</b> Your Octomon evolved!'); setTimeout(() => toast(null), 2800);
