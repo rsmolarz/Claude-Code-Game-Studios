@@ -445,7 +445,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 31</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 32</p>
   </div>
 </div>
 
@@ -547,6 +547,7 @@ const TYPES = {
   flying:   { name:'Flying',     icon:'🪽', col:'#6aa9d8' },
   bug:      { name:'Bug',        icon:'🐛', col:'#7c9a3f' },
   rage:     { name:'Rage Power', icon:'💢', col:'#d1365a' },
+  cowboy:   { name:'Cowboy',     icon:'🤠', col:'#a0612b' },   // Asher, for Squid Guy Boss
 };
 const ALL_TYPES = Object.keys(TYPES);
 // what to show for one Octomon: a list of type ids, or null when nobody has decided yet
@@ -591,7 +592,7 @@ const POOL = [
     tiles:['B'],             weight:4,  hp:36, base:0.08, move:'wrestle', needFour:true },
   // SQUID GUY BOSS — Asher drew him on paper (Dec 24): a regular Octomon, purple, blue and
   // black, who lives in the Wild West
-  { id:'squid', pay:8,     name:'Squid Guy Boss', sprite:'🦑', types:[],                   rarity:'6/10',
+  { id:'squid', pay:8,     name:'Squid Guy Boss', sprite:'🦑', types:['cowboy'],           rarity:'6/10',
     tiles:['X'],             weight:20, hp:28, base:0.22 },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
