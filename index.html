@@ -448,7 +448,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 35</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 36</p>
   </div>
 </div>
 
@@ -2689,17 +2689,20 @@ function mpAdd(p) {
   MP.others.set(p.id, { ...p, g, body, tx: p.x || 0, tz: p.z || 0 });
 }
 function mpRemove(id) { const o = MP.others.get(id); if (o) { scene3.remove(o.g); MP.others.delete(id); } }
-function mpBadge() {
+function mpBadge() {   // always say where you stand, so "I can't see my cousin" is easy to sort out
   const el = $('online'); if (!el) return;
   const on = MP.ws && MP.ws.readyState === 1 && MP.id;
-  el.classList.toggle('hide', !on || scene !== 'play');
-  if (on) el.textContent = '👥 ' + (MP.others.size + 1) + ' playing on the secret server';
+  el.classList.toggle('hide', !secretCode || scene !== 'play');
+  el.style.color = on ? '#c9f5cf' : '#ffd27a';
+  el.textContent = on ? '👥 ' + (MP.others.size + 1) + ' playing on the secret server'
+    : MP.denied ? '⚠️ wrong code for the secret server' : '📡 joining the secret server…';
 }
 function mpSend(m) { if (MP.ws && MP.ws.readyState === 1 && MP.id) MP.ws.send(JSON.stringify(m)); }
 function mpConnect() {
   if (!secretCode || !MULTI_URL || MP.denied || (MP.ws && MP.ws.readyState <= 1)) return;
   let ws; try { ws = new WebSocket(MULTI_URL); } catch (e) { return; }
   MP.ws = ws;
+  mpBadge();
   ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', code: secretCode, name: (players[current] || {}).name || 'Player', skin }));
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
