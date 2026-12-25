@@ -448,7 +448,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 34</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 35</p>
   </div>
 </div>
 
@@ -624,6 +624,7 @@ const SHOP_STOCK = [
   ...BALLS.map(b => ({ id:'ball-' + b.id, ball:b.id, icon:b.icon, name:b.name, desc:b.desc, cost:b.cost })),
   { id:'sand', icon:'🟨', name:'Sandstone',  desc:"Toward Mr. Crab Pants' evolution.",  cost:5.00 },
   { id:'car',  icon:'🏎️', name:'Hypercar',   desc:'Drive straight to any region. Buy once.', cost:25.60 },
+  { id:'charm', icon:'✨', name:'Shiny Charm', desc:'Shiny Octomon show up 3 times as often. Buy once.', cost:1000.00 },   // Asher's price
 ];
 // Every region: the encounter tile its Octomon hide in, and the name shown on screen.
 // at: where the Hypercar drops you, on open ground well inside the region.
@@ -1358,7 +1359,7 @@ let current = 0;         // whose game is loaded
 let caught = new Set();
 let levels = {};        // id -> level. Catching one you already have levels it up.
 let missed = new Set(); // the ones that got away: seen, escaped, not yet caught.
-let coins = 0, sand = 0, hasCar = false, evolved = false;
+let coins = 0, sand = 0, hasCar = false, evolved = false, hasCharm = false;
 let hasSanta = false;   // caught the Santa Mech, so the Santa skin is unlocked
 let hasSnow = false;    // caught the Snowman Rage Monster, so the snowman skin is unlocked
 // THE RAGE WRISTBAND (Asher's idea): ONLY catching the Snowman Rage Monster wins it. Rage
@@ -1368,7 +1369,8 @@ let hasBand = false;
 let hurt = new Set();
 // shiny Octomon you have caught, by id
 let shinies = new Set();
-const SHINY_CHANCE = params.get('shiny') ? 1 : 0.01;
+const SHINY_BASE = params.get('shiny') ? 1 : 0.01;   // 1 in 100, or 3 in 100 with the Shiny Charm
+const shinyChance = () => Math.min(1, SHINY_BASE * (hasCharm ? 3 : 1));
 const allShiniesButRage = () => POOL.filter(d => d.id !== 'rage').every(d => shinies.has(d.id));
 const money = n => n.toFixed(2) + ' Octo Money';   // Asher named the money
 const blankPlayer = (name, sk) => ({
@@ -1381,7 +1383,7 @@ function packPlayer() {   // the game in play, written back into the roster
   const p = players[current]; if (!p) return;
   p.skin = skin; p.caught = [...caught]; p.coins = coins;
   p.levels = { ...levels }; p.missed = [...missed];
-  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand; p.hurt = [...hurt]; p.shiny = [...shinies];
+  p.sand = sand; p.car = hasCar; p.evolved = evolved; p.balls = { ...bag }; p.santa = hasSanta; p.snow = hasSnow; p.band = hasBand; p.hurt = [...hurt]; p.shiny = [...shinies]; p.charm = hasCharm;
 }
 function unpackPlayer(i) {   // and a roster entry loaded into the game
   current = Math.max(0, Math.min(i, players.length - 1));
@@ -1394,7 +1396,7 @@ function unpackPlayer(i) {   // and a roster entry loaded into the game
   caught.forEach(id => { if (!levels[id]) levels[id] = 1; });   // a save from before levels existed
   missed = new Set((p.missed || []).filter(id => POOL.some(d => d.id === id) && !caught.has(id)));
   coins = Math.max(0, p.coins || 0); sand = Math.max(0, p.sand || 0);
-  hasCar = !!p.car; evolved = !!p.evolved; hasSanta = !!p.santa; hasSnow = !!p.snow; hasBand = !!p.band;
+  hasCar = !!p.car; evolved = !!p.evolved; hasSanta = !!p.santa; hasSnow = !!p.snow; hasBand = !!p.band; hasCharm = !!p.charm;
   hurt = new Set((p.hurt || []).filter(id => caught.has(id)));
   shinies = new Set((p.shiny || []).filter(id => POOL.some(d => d.id === id)));
   bag = normaliseBag(p.balls); choosePick();
@@ -1609,7 +1611,7 @@ function drawShop() {
   $('shopCoins').textContent = money(coins);
   const box = $('shelves'); box.innerHTML = '';
   SHOP_STOCK.forEach(it => {
-    const owned = it.id === 'car' && hasCar;
+    const owned = (it.id === 'car' && hasCar) || (it.id === 'charm' && hasCharm);
     const row = document.createElement('div'); row.className = 'shelf';
     const got = it.ball ? ` &nbsp;<span class="have">you have ${bag[it.ball] || 0}</span>` : '';
     row.innerHTML = `<div class="ic">${it.icon}</div><div class="txt"><b>${it.name}</b>${it.desc}<br><span class="price">${money(it.cost)}</span>${got}</div>`;
@@ -1621,14 +1623,16 @@ function drawShop() {
   });
 }
 function buy(it) {
-  if (coins < it.cost || (it.id === 'car' && hasCar)) return;
+  if (coins < it.cost || (it.id === 'car' && hasCar) || (it.id === 'charm' && hasCharm)) return;
   coins -= it.cost;
   if (it.ball) { bag[it.ball] = (bag[it.ball] || 0) + 1; choosePick(); }
   if (it.id === 'sand') sand++;
   if (it.id === 'car') hasCar = true;
+  if (it.id === 'charm') hasCharm = true;
   const p = document.createElement('p'); p.className = 'hit';
   p.textContent = it.id === 'car'
     ? 'The Hypercar is yours! Drive to any region from the 🏎️ button.'
+    : it.id === 'charm' ? '✨ The Shiny Charm is yours! Shiny Octomon now show up 3 times as often.'
     : 'Bought a ' + it.name + '.';
   $('shopLog').appendChild(p);
   if (it.id === 'sand' && canEvolve()) {
@@ -2145,7 +2149,7 @@ function spawnCreature(x, z, cell) {
   // Asher: 5% — 1 Rage Monster in 20 is the Snowman Rage Monster. He counts as the Rage Monster, and unlocks the snowman skin.
   if (d.id === 'rage' && rng() < 0.05) d = { ...d, name: 'Snowman Rage Monster', sprite: '⛄', snow: true };
   // Shiny: 1 in 100. The Shiny Rage Monster only comes once you have caught every other shiny.
-  if (!d.santa && !d.snow && (d.id !== 'rage' || allShiniesButRage()) && rng() < SHINY_CHANCE)
+  if (!d.santa && !d.snow && (d.id !== 'rage' || allShiniesButRage()) && rng() < shinyChance())
     d = { ...d, name: 'Shiny ' + d.name, shiny: true };
   const model = buildCreature(d.santa ? 'santamech' : d.snow ? 'snowrage' : d.shiny ? 'shiny_' + d.id : d.id, tune.creatureSize);
   const sprite = model || emojiSprite(d.sprite, tune.creatureSize);
@@ -2725,6 +2729,7 @@ function mpUpdate(dt) {
   }
   const k = Math.min(1, dt * 10);
   for (const o of MP.others.values()) {
+    if (Math.hypot(o.tx - o.g.position.x, o.tz - o.g.position.z) > 8) o.g.position.set(o.tx, 0, o.tz);   // drove or jumped far: snap there
     o.g.position.x += (o.tx - o.g.position.x) * k;
     o.g.position.z += (o.tz - o.g.position.z) * k;
   }
@@ -2763,6 +2768,11 @@ function drawMini(dt) {
   if (creature) {                // a wild Octomon: a pulsing dot (gold for a shiny)
     const cx = (creature.x + N / 2) * k, cz = (creature.z + N / 2) * k, r = k * (1.6 + Math.sin(performance.now() / 150) * 0.5);
     ctx.fillStyle = creature.d.shiny ? '#ffd84a' : '#ff4fd8'; ctx.beginPath(); ctx.arc(cx, cz, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // the others on the secret server: a blue dot each
+  for (const o of MP.others.values()) {
+    ctx.fillStyle = '#4fc3ff'; ctx.strokeStyle = '#14182e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc((o.g.position.x + N / 2) * k, (o.g.position.z + N / 2) * k, k * 1.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   // you: a white arrow pointing the way you face
   const px = (P.x + N / 2) * k, pz = (P.z + N / 2) * k, a = Math.atan2(P.fz, P.fx);
@@ -3046,6 +3056,7 @@ window.__door = () => ({ x: DOOR.x, z: DOOR.z, cooldown: shopCooldown });
 window.__wallet = () => ({ coins, sand, car: hasCar, evolved, balls: ballCount(), bag: { ...bag }, pick });
 window.__modelInfo = () => creature && ({ id: creature.d.id, model: creature.model, boxes: MODELS[creature.d.id] ? MODELS[creature.d.id].length : 0 });
 window.__spent = () => [...spent];
+window.__mp = () => [...MP.others.values()].map(o => ({ name: o.name, tx: o.tx, tz: o.tz, x: o.g.position.x, z: o.g.position.z }));
 window.__shiny = (ids) => { if (ids) { shinies = new Set(ids); } return [...shinies]; };
 window.__hurt = (ids) => { if (ids) { hurt = new Set(ids); } return [...hurt]; };
 window.__battle = () => ({ mine: mine && { id: mine.id, lv: mine.lv, hp: mine.hp, maxHp: mine.maxHp, atk: mine.atk }, foeHp: foe && foe.hp });
