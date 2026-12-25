@@ -323,7 +323,7 @@
 </div>
 
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
-<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/9</button>
+<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/10</button>
 <button id="carBtn" class="hide">🏎️</button>
 <button id="teamBtn" class="hide">🎒 Team</button>
 <canvas id="mini" class="hide" width="340" height="340"></canvas>
@@ -435,7 +435,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 29</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 30</p>
   </div>
 </div>
 
@@ -579,15 +579,19 @@ const POOL = [
   { id:'ragejr', pay:20,   name:'Rage Monster Jr.', sprite:'🤼', everyType:true, exceptType:['rage'],
     rarity:'RAREST',
     tiles:['B'],             weight:4,  hp:36, base:0.08, move:'wrestle', needFour:true },
+  // SQUID GUY BOSS — Asher drew him on paper (Dec 24): a regular Octomon, purple, blue and
+  // black, who lives in the Wild West
+  { id:'squid', pay:8,     name:'Squid Guy Boss', sprite:'🦑', types:[],                   rarity:'6/10',
+    tiles:['X'],             weight:20, hp:28, base:0.22 },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
 const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game now
 // where each one lives, worked out from its encounter tiles
-const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest' };
+const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
-const LOG_SLOTS = 9;   // 8 + Rage Monster Jr.
+const LOG_SLOTS = 10;   // 8 + Rage Monster Jr. + Squid Guy Boss
 const SAND_TO_EVOLVE = 8;   // eight, because Octomon
 
 // The balls. Asher played twice, said catching was too hard, and designed three better ones.
@@ -610,10 +614,11 @@ const SHOP_STOCK = [
 // Every region: the encounter tile its Octomon hide in, and the name shown on screen.
 // at: where the Hypercar drops you, on open ground well inside the region.
 const REGIONS = {
-  forest: { name:'THE DEEP DARK FOREST',   hide:'F', icon:'🌳', at:[12, 15] },
-  grass:  { name:'GRASS APOCALYPSE',    hide:'H', icon:'🌿', at:[39, 15] },
-  beach:  { name:'BEACH LAYER',         hide:'S', icon:'🏖️', at:[15, 39] },
-  blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[39, 39] },
+  forest: { name:'THE DEEP DARK FOREST',   hide:'F', icon:'🌳', at:[12 + 14, 15 + 7] },
+  grass:  { name:'GRASS APOCALYPSE',    hide:'H', icon:'🌿', at:[39 + 14, 15 + 7] },
+  beach:  { name:'BEACH LAYER',         hide:'S', icon:'🏖️', at:[15 + 14, 39 + 7] },
+  blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[39 + 14, 39 + 7] },
+  west:   { name:'THE WILD WEST',       hide:'X', icon:'🤠', at:[7, 31] },
   cross:  { name:'THE CROSSROADS',    hide:null },
 };
 // Skins. The first twelve are there from the start; the rest unlock as the Octo Log fills, one
@@ -664,31 +669,40 @@ sun.position.set(-12, 22, 8); scene3.add(sun);
 //   H tall grass (Grasslands) · F undergrowth (Deep Forest) · S dune grass (Beach) · B rubble (Blocky Lands)
 // Asher asked to expand the map: it was 36 blocks across, now 54, so every region is about
 // twice the ground, with more hiding places in each.
-const N = 54;
-const MID = N / 2;   // the crossroads path runs along tiles MID - 1 and MID
+// Asher added THE WILD WEST (Dec 24): a desert strip on the west side of the old world, so the
+// grid grew from 54 to 68. The old 54x54 world sits at (OX, OZ) inside it, generated exactly
+// as before, with ocean to the north and south of it.
+const L = 54, OX = 14, OZ = 7;
+const N = 68;
+const MX = OX + L / 2, MZ = OZ + L / 2;   // the crossroads paths run along MX-1/MX and MZ-1/MZ
 let MAP = [];
 const wx = tx => tx - N / 2 + 0.5;          // tile -> world
 const tileOf = v => Math.floor(v + N / 2);  // world -> tile
 const at = (tx, tz) => (tx < 0 || tz < 0 || tx >= N || tz >= N) ? 'T' : MAP[tz][tx];
-const SHOP = { x0:MID + 2, x1:MID + 5, z0:MID - 5, z1:MID - 2 };
-const START = { x: MID, z: MID + 4 };              // on the path, just south of the crossroads
+const SHOP = { x0:MX + 2, x1:MX + 5, z0:MZ - 5, z1:MZ - 2 };
+const START = { x: MX, z: MZ + 4 };              // on the path, just south of the crossroads
 // the Ranger Station, across the path from the shop
-const RANGER = { x0:MID - 6, x1:MID - 3, z0:MID - 5, z1:MID - 2 };
+const RANGER = { x0:MX - 6, x1:MX - 3, z0:MZ - 5, z1:MZ - 2 };
 // the Octomon Center: heals your team (Asher asked for one). South-east of the crossroads.
-const CENTER = { x0:MID + 2, x1:MID + 5, z0:MID + 2, z1:MID + 5 };
-const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q', 'O']);
-const HIDES = new Set(['H', 'F', 'S', 'B']);
+const CENTER = { x0:MX + 2, x1:MX + 5, z0:MZ + 2, z1:MZ + 5 };
+const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q', 'O', 'C']);
+const HIDES = new Set(['H', 'F', 'S', 'B', 'X']);
+// how far a tile is from the edge of the old world's square
+const edgeL = (x, z) => Math.min(x - OX, z - OZ, OX + L - 1 - x, OZ + L - 1 - z);
 
 // The four regions meet at the crossroads: forest north-west, grasslands north-east,
 // beach south-west, blocky lands south-east. Same arrangement as the 2D build's map.
-const onPathTile = (x, z) => x === MID - 1 || x === MID || z === MID - 1 || z === MID;
+const onPathTile = (x, z) => x >= OX && x < OX + L && z >= OZ && z < OZ + L &&
+  (x === MX - 1 || x === MX || z === MZ - 1 || z === MZ);
 function regionOf(x, z) {
+  if (x < OX) return 'west';
   if (onPathTile(x, z)) return 'cross';
-  return z < MID - 1 ? (x < MID - 1 ? 'forest' : 'grass') : (x < MID - 1 ? 'beach' : 'blocky');
+  return z < MZ - 1 ? (x < MX - 1 ? 'forest' : 'grass') : (x < MX - 1 ? 'beach' : 'blocky');
 }
+window.__SHOP = SHOP; window.__RANGER = RANGER; window.__CENTER = CENTER;
 const regionAtPlayer = () => regionOf(tileOf(P.x), tileOf(P.z));
 
-function makeMap() {
+function makeOldWorld() {   // the original 54x54 world, in its own coordinates, unchanged
   const GROUND = { forest:'f', grass:'g', beach:'s', blocky:'b', cross:'p' };
   // Hiding patches: [x, z, radius], a few per region so each one has somewhere to search.
   const patches = [
@@ -697,18 +711,22 @@ function makeMap() {
     [14, 40, 5.4], [6, 33, 4.0], [20, 47, 4.0], [21, 34, 3.4],                   // Beach
     [39, 40, 5.4], [46, 33, 4.0], [33, 46, 4.0], [46, 46, 3.6], [33, 33, 3.2],   // Blocky Lands
   ];
-  MAP = [];
-  for (let z = 0; z < N; z++) {
+  const OUT = [], LM = L / 2;
+  const lPath = (x, z) => x === LM - 1 || x === LM || z === LM - 1 || z === LM;
+  const lReg = (x, z) => lPath(x, z) ? 'cross' : z < LM - 1 ? (x < LM - 1 ? 'forest' : 'grass') : (x < LM - 1 ? 'beach' : 'blocky');
+  const sh = r => ({ x0: r.x0 - OX, x1: r.x1 - OX, z0: r.z0 - OZ, z1: r.z1 - OZ });
+  const SHOP = sh(window.__SHOP), RANGER = sh(window.__RANGER), CENTER = sh(window.__CENTER), START = { x: LM, z: LM + 4 };
+  for (let z = 0; z < L; z++) {
     const row = [];
-    for (let x = 0; x < N; x++) {
-      const edge = Math.min(x, z, N - 1 - x, N - 1 - z);
-      const reg = regionOf(x, z);
+    for (let x = 0; x < L; x++) {
+      const edge = Math.min(x, z, L - 1 - x, L - 1 - z);
+      const reg = lReg(x, z);
       let c = GROUND[reg];
 
       // the region's hiding places
       if (reg !== 'cross') {
         for (const [cx, cz, r] of patches) {
-          if (regionOf(cx, cz) !== reg) continue;
+          if (lReg(cx, cz) !== reg) continue;
           if (Math.hypot(x - cx, z - cz) < r + rng() * 1.4) c = REGIONS[reg].hide;
         }
       }
@@ -721,13 +739,13 @@ function makeMap() {
         if (reg === 'blocky' && c === 'b' && rng() < 0.10) c = 'R';       // boulders
         if (reg === 'beach') {
           // the sea fills the far south-west corner, with a sandy shore in front of it
-          const sea = (x + (N - 1 - z)) < 19 + rng() * 2;
+          const sea = (x + (L - 1 - z)) < 19 + rng() * 2;
           if (sea) c = 'w';
           else if (c === 's' && rng() < 0.03) c = 'R';
         }
       }
 
-      if (onPathTile(x, z)) c = 'p';
+      if (lPath(x, z)) c = 'p';
       if (x >= SHOP.x0 && x <= SHOP.x1 && z >= SHOP.z0 && z <= SHOP.z1) c = 'K';
       if (x >= RANGER.x0 && x <= RANGER.x1 && z >= RANGER.z0 && z <= RANGER.z1) c = 'Q';
       if (x >= CENTER.x0 && x <= CENTER.x1 && z >= CENTER.z0 && z <= CENTER.z1) c = 'O';
@@ -735,8 +753,34 @@ function makeMap() {
       if (edge < 2 || (edge === 2 && rng() < 0.45)) c = 'T';
       row.push(c);
     }
-    MAP.push(row);
+    OUT.push(row);
   }
+  return OUT;
+}
+// the whole map: ocean, the old world dropped in at (OX, OZ), and the Wild West beside it
+function makeMap() {
+  const old = makeOldWorld();
+  MAP = [];
+  for (let z = 0; z < N; z++) MAP.push(new Array(N).fill('w'));
+  for (let z = 0; z < L; z++) for (let x = 0; x < L; x++) MAP[z + OZ][x + OX] = old[z][x];
+  // open the old west wall of trees, so the forest and the beach lead into the Wild West
+  for (let z = 3; z < L - 3; z++) for (let x = 0; x < 3; x++) {
+    const gx = x + OX, gz = z + OZ;
+    if (MAP[gz][gx] !== 'T' || MAP[gz][OX + 3] === 'w') continue;
+    MAP[gz][gx] = z < L / 2 - 1 ? (rng() < 0.3 ? 'T' : 'f') : 's';
+  }
+  // THE WILD WEST: dusty desert, cactus, tumbleweed brush to hide in, mesas round the edge
+  const brush = [[7, OZ + 10, 3.4], [6, OZ + 19, 3.0], [8, OZ + 38, 3.4], [6, OZ + 47, 3.2]];
+  for (let z = OZ; z < OZ + L; z++) for (let x = 0; x < OX; x++) {
+    let c = 'd';
+    for (const [cx, cz, r] of brush) if (Math.hypot(x - cx, z - cz) < r + rng() * 1.2) c = 'X';
+    if (c === 'd' && rng() < 0.05) c = 'C';
+    if (z === MZ - 1 || z === MZ) c = 'p';                          // the west road
+    const e = Math.min(x, z - OZ, OZ + L - 1 - z);
+    if (e < 2 || (e === 2 && rng() < 0.4)) c = 'R';
+    MAP[z][x] = c;
+  }
+  for (let z = MZ - 3; z <= MZ + 2; z++) for (let x = 5; x <= 9; x++) if (MAP[z][x] === 'C') MAP[z][x] = 'd';   // the Hypercar stop
 }
 
 const mat = () => new THREE.MeshLambertMaterial({ flatShading: true });
@@ -756,7 +800,8 @@ function buildWorld() {
     f:'#1e4220', F:'#17351b', T:'#244d24', // Deep Forest
     s:'#e3b775', S:'#cfa75f', w:'#2f6bb5', // Beach
     b:'#7d6a55', B:'#6b5a47', R:'#5a6478', // Blocky Lands
-    p:'#7a6a4e', K:'#8d7a4e', Q:'#6b5a3a',             // the crossroads and the shop
+    p:'#7a6a4e', K:'#8d7a4e', Q:'#6b5a3a', O:'#8d7a4e',  // the crossroads and the shop
+    d:'#c9955b', X:'#b5844e', C:'#c9955b',             // the Wild West
   };
 
   // ground: one block per tile, top face at y = 0 (water and the path sit a little lower)
@@ -805,6 +850,25 @@ function buildWorld() {
   });
   worldGroup.add(trunks, leaves);
 
+  // cactus in the Wild West: a tall green column with an arm or two
+  const cacti = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (MAP[z][x] === 'C') cacti.push([x, z]);
+  if (cacti.length) {
+    const cm = new THREE.InstancedMesh(box, mat(), cacti.length * 3);
+    cacti.forEach(([x, z], k) => {
+      const h = 1.1 + rng() * 0.8;
+      dummy.rotation.set(0, 0, 0);
+      dummy.position.set(wx(x), h / 2, wx(z)); dummy.scale.set(0.34, h, 0.34); dummy.updateMatrix();
+      cm.setMatrixAt(k * 3, dummy.matrix); cm.setColorAt(k * 3, jitter('#3f8a3a', 0.2));
+      dummy.position.set(wx(x) - 0.28, h * 0.62, wx(z)); dummy.scale.set(0.22, 0.5, 0.22); dummy.updateMatrix();
+      cm.setMatrixAt(k * 3 + 1, dummy.matrix); cm.setColorAt(k * 3 + 1, jitter('#357a31', 0.2));
+      dummy.position.set(wx(x) + 0.28, h * 0.45, wx(z)); dummy.scale.set(0.22, 0.42, 0.22); dummy.updateMatrix();
+      cm.setMatrixAt(k * 3 + 2, dummy.matrix); cm.setColorAt(k * 3 + 2, jitter('#357a31', 0.2));
+    });
+    worldGroup.add(cm);
+  }
+  // a cowboy sign where the west road enters the Wild West
+  const westSign = emojiSprite('🤠', 1.5); westSign.position.set(wx(OX - 1), 0, wx(MZ - 2)); worldGroup.add(westSign);
+
   // the hiding places: a few blades or chunks per tile, that shake when walked through.
   // Each region's cover looks like itself — tall grass, dark undergrowth, pale dune grass, rubble.
   const COVER = {
@@ -812,6 +876,7 @@ function buildWorld() {
     F: { n:[4,5], h:[0.40,0.30], w:[0.20,0.12], c:['#2d6b33', '#1f5226'] },  // Deep Forest: low and dense, so the trees do the hiding
     S: { n:[3,4], h:[0.45,0.35], w:[0.11,0.06], c:['#cdb470', '#b89a52'] },  // Beach
     B: { n:[2,3], h:[0.34,0.30], w:[0.34,0.16], c:['#8a7a66', '#6f6252'] },  // Blocky Lands
+    X: { n:[2,3], h:[0.38,0.28], w:[0.30,0.14], c:['#9c6b35', '#7f5527'] },  // Wild West: dry tumbleweed brush
   };
   const blades = [];
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -1068,6 +1133,21 @@ const MODELS = {
 };
 // SANTA MECH — Asher: "the same thing, but just have a Santa hat." Mech, plus a floppy red
 // hat with a white band and a white bobble, sitting on his head.
+// SQUID GUY BOSS, from Asher's drawing: a wide flat head with two big eyes and a triangle nose,
+// a puff on top, a long body with a triangle on the chest, and four wiggly tentacle legs
+MODELS.squid = [
+  [-.30, .16, 0, .10, .34, .10, '#1b1430'], [-.10, .14, .04, .10, .30, .10, '#1b1430'],
+  [.10, .14, .04, .10, .30, .10, '#1b1430'], [.30, .16, 0, .10, .34, .10, '#1b1430'],      // tentacles
+  [-.42, .03, 0, .18, .07, .10, '#1b1430'], [.42, .03, 0, .18, .07, .10, '#1b1430'],
+  [-.12, .02, .10, .08, .06, .14, '#1b1430'], [.12, .02, .10, .08, .06, .14, '#1b1430'],   // curled tips
+  [0, .64, 0, .42, .64, .32, '#6a3fc4'], [0, 1.00, 0, .32, .12, .26, '#6a3fc4'],             // long body
+  [0, .82, .165, .18, .05, .02, '#14121f'], [0, .76, .165, .12, .05, .02, '#14121f'], [0, .71, .165, .05, .04, .02, '#14121f'],  // chest triangle
+  [0, 1.18, 0, .92, .26, .38, '#2f6fd1'], [-.50, 1.18, 0, .10, .18, .30, '#2f6fd1'], [.50, 1.18, 0, .10, .18, .30, '#2f6fd1'],   // wide flat head
+  [-.24, 1.19, .195, .15, .19, .02, '#14121f'], [.24, 1.19, .195, .15, .19, .02, '#14121f'],  // big eyes
+  [-.21, 1.24, .205, .04, .04, .01, '#f4efe2'], [.27, 1.24, .205, .04, .04, .01, '#f4efe2'],  // eye shine
+  [0, 1.20, .195, .10, .04, .02, '#14121f'], [0, 1.16, .195, .05, .04, .02, '#14121f'],       // triangle nose
+  [0, 1.37, 0, .22, .12, .18, '#6a3fc4'], [-.07, 1.44, 0, .12, .08, .14, '#8a5fe0'],          // the puff on top
+];
 // KING CRAB PANTS: Mr. Crab Pants after 8 Sandstone — a gold crown with gems and a gold belt
 MODELS.kingcrab = MODELS.crab.map(p => p[6] === '#3a2c18' ? [...p.slice(0, 6), '#e8b923'] : p).concat([
   [0, 1.07, 0, .52, .10, .40, '#e8b923'],                                         // crown band
@@ -1656,7 +1736,7 @@ const SHIFT_TIME = 300;   // seconds for the whole shift of 5. Asher: 5 minutes,
 let shiftLeft = 0;        // 0 = no shift running
 const clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const nextPay = () => RANGER_TOTALS[shiftSaved + 1] - RANGER_TOTALS[shiftSaved];
-const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest' };
+const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest', X:'west' };
 const RDOOR = { x: (wx(RANGER.x0) + wx(RANGER.x1)) / 2 + 1.2, z: (wx(RANGER.z0) + wx(RANGER.z1)) / 2 + 2.3 };
 let rangerCooldown = 0, job = null, offer = null, jobsDone = 0;
 function rangerDoor(dt) {
@@ -1747,7 +1827,7 @@ function updateJob(dt) {
 // ---- JOB: Blocky Block Cleanup (Asher's design) -------------------------------------------
 // The Octomon have trashed the Blocky Blocklands. Walk up to the big bin on the east road to
 // start, then walk over every piece of trash to pick it up. 5 minutes, Asher's time limit.
-const BIN = { x: MID + 8, z: MID };          // on the east road, right at the Blocklands' edge
+const BIN = { x: MX + 8, z: MZ };          // on the east road, right at the Blocklands' edge
 const CLEAN_COUNT = 5, CLEAN_TIME = 240;   // Asher: 4 minutes
 // Asher's pay: pick up 1 piece and you've made 5, 2 makes 10, 3 makes 25. The 4 and 5 numbers
 // are placeholders until he picks them.
@@ -1780,7 +1860,7 @@ function startClean() {
   const spots = [];
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     if (regionOf(x, z) !== 'blocky' || BLOCKED.has(MAP[z][x])) continue;
-    if (Math.min(x, z, N - 1 - x, N - 1 - z) < 4) continue;   // not jammed against the edge trees
+    if (edgeL(x, z) < 4) continue;   // not jammed against the edge trees
     spots.push([x, z]);
   }
   const items = [];
@@ -1866,7 +1946,7 @@ function findDock() {
     let water = null;
     for (const [dx, dz] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) if (at(x + dx, z + dz) === 'w') { water = [x + dx, z + dz]; break; }
     if (!water) continue;
-    const d = Math.hypot(x - 13, z - 40);
+    const d = Math.hypot(x - (13 + OX), z - (40 + OZ));
     if (d < bd) { bd = d; best = { x, z, wx: water[0], wz: water[1] }; }
   }
   return best;
@@ -2558,7 +2638,7 @@ function drawTeamBar() {
 }
 // ---- THE MINI MAP: the whole world from above, with you, any wild Octomon and the buildings ----
 const MINI_COL = { p:'#c9b48a', g:'#62b552', f:'#2f6b34', s:'#ecd9a2', b:'#a3a294', H:'#3f8f37', F:'#1d4a22', S:'#d1b46e', B:'#7d7c70',
-  T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f' };
+  T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f', d:'#d6a565', X:'#a8743c', C:'#2f7a2c' };
 let miniBase = null, miniT = 0;
 function drawMini(dt) {
   miniT -= dt; if (miniT > 0) return; miniT = 0.1;
