@@ -445,7 +445,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 32</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 33</p>
   </div>
 </div>
 
@@ -799,6 +799,7 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const dummy = new THREE.Object3D();
 const tmpColor = new THREE.Color();
 let tufts = null, tuftsByTile = new Map(), worldGroup = null;
+const tumbleweeds = [];
 
 function jitter(hex, amt) { // hand-made: no two blocks quite the same colour
   tmpColor.set(hex); const k = 1 + (rng() - 0.5) * amt;
@@ -879,6 +880,16 @@ function buildWorld() {
   }
   // a cowboy sign where the west road enters the Wild West
   const westSign = emojiSprite('🤠', 1.5); westSign.position.set(wx(OX - 1), 0, wx(MZ - 2)); worldGroup.add(westSign);
+  // rolling tumbleweeds (Asher): balls of dry twigs that bounce across the Wild West in the wind
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const m = new THREE.Mesh(box, mat()); m.material.color.set(k % 2 ? '#9c6b35' : '#7f5527');
+      m.scale.set(0.5, 0.5, 0.5); m.rotation.set(k * 0.8, k * 1.3, k * 0.5); g.add(m);
+    }
+    const t = { g, x: 2 + rng() * (OX - 3), z: OZ + 4 + rng() * (L - 8), speed: 1.2 + rng() * 1.3, t: rng() * 10 };
+    worldGroup.add(g); tumbleweeds.push(t);
+  }
 
   // the hiding places: a few blades or chunks per tile, that shake when walked through.
   // Each region's cover looks like itself — tall grass, dark undergrowth, pale dune grass, rubble.
@@ -2647,6 +2658,16 @@ function drawTeamBar() {
     }
   });
 }
+function rollTumbleweeds(dt) {
+  for (const t of tumbleweeds) {
+    t.t += dt; t.x += t.speed * dt;
+    if (t.x > OX + 1) { t.x = 1.5; t.z = OZ + 4 + Math.random() * (L - 8); t.speed = 1.2 + Math.random() * 1.3; }   // blown back in at the far side
+    const hop = Math.abs(Math.sin(t.t * 3.2)) * 0.35;
+    t.g.position.set(wx(t.x), 0.3 + hop, wx(t.z));
+    t.g.rotation.z -= t.speed * dt / 0.3;           // it rolls as it goes
+    t.g.visible = Math.abs(t.g.position.x - P.x) < 30;
+  }
+}
 // ---- THE MINI MAP: the whole world from above, with you, any wild Octomon and the buildings ----
 const MINI_COL = { p:'#c9b48a', g:'#62b552', f:'#2f6b34', s:'#ecd9a2', b:'#a3a294', H:'#3f8f37', F:'#1d4a22', S:'#d1b46e', B:'#7d7c70',
   T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f', d:'#d6a565', X:'#a8743c', C:'#2f7a2c' };
@@ -2739,7 +2760,7 @@ const scenes = {
       if (popping) faceSpot(dt, state.pending || creature);
       showRegion();
       if (!meeting && !popping) { shopDoor(dt); rangerDoor(dt); centerDoor(dt); fishDoor(dt); cleanDoor(dt); }
-      drawMini(dt);
+      drawMini(dt); rollTumbleweeds(dt);
       updateJob(dt); updateClean(dt);
       if (!meeting && creature && creature.popT >= 1 && (pressed('Enter') || pressed('Space'))) meet(); // laptop testing
       updateCreature(dt);
