@@ -448,7 +448,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 38</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 40</p>
   </div>
 </div>
 
@@ -601,9 +601,9 @@ const POOL = [
   // From Asher's Wild West drawing (Dec 24): THE BANDIT (brown and tan) and the LONG HORNED
   // BULL (black body, brown face, huge horns). Both live in the Wild West's tumbleweed brush.
   { id:'bandit', pay:10,   name:'The Bandit',     sprite:'🤠', types:['cowboy','fighting'], rarity:'7/10',
-    tiles:['X'],             weight:10, hp:30, base:0.16 },
+    tiles:['X'],             weight:10, hp:30, base:0.16, move:'whip' },
   { id:'bull', pay:14,     name:'Long Horned Bull', sprite:'🐂', types:['cow','rock'],   rarity:'9/10',
-    tiles:['X'],             weight:6,  hp:38, base:0.12 },
+    tiles:['X'],             weight:6,  hp:38, base:0.12, move:'rampage' },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
@@ -2627,6 +2627,29 @@ async function foeTurn() {
     P.x = P.px = wx(START.x); P.z = P.pz = wx(START.z); P.speed = 0;
     placeCamera(true);
     return;
+  }
+  // WHIP (Asher's move for The Bandit): he cracks his whip and snaps the ball out of your hand,
+  // so you can't throw next turn. Once per encounter.
+  if (foe.move === 'whip' && !foe.usedMove && turns >= 2) {
+    foe.usedMove = true; skipThrow = true; quake();
+    say("WHIP! The Bandit cracks his whip and snaps the ball out of your hand. You can't throw next turn — only weaken.", true);
+    events.push({ type: 'move', move: 'whip' });
+    busy = false; return refresh();
+  }
+  // RAMPAGE (Asher's move for the Long Horned Bull): he charges. If one of your Octomon is out,
+  // it's knocked out; if not, he tramples two of your balls. Once per encounter.
+  if (foe.move === 'rampage' && !foe.usedMove && turns >= 2) {
+    foe.usedMove = true; quake();
+    if (mine) {
+      const name = mine.name;
+      $('mine').classList.add('fainted'); spent.add(mine.id); hurt.add(mine.id); mine = null; saveGame();
+      say('RAMPAGE! The Long Horned Bull charges and knocks ' + name + ' right out! Heal it at the Octomon Center.', true);
+    } else {
+      const lost = takeBalls(2);
+      say('RAMPAGE! The Long Horned Bull charges and tramples ' + lost + ' of your balls!', true);
+    }
+    events.push({ type: 'move', move: 'rampage' });
+    busy = false; return refresh();
   }
   // WRESTLING MOVES — Rage Monster picks a random one every turn.
   if (foe.move === 'wrestle') {
