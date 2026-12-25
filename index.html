@@ -224,6 +224,8 @@
   /* the mini map (Asher's idea): bottom right, above the camera hint */
   #mini{position:fixed; bottom:calc(44px + env(safe-area-inset-bottom,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
     width:170px; height:170px; border-radius:10px; border:3px solid #212a4a; background:#14182e; box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  #online{position:fixed; top:calc(34px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%); z-index:6;
+    font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; background:rgba(20,24,46,.8); color:#c9f5cf;}
   #carBtn{position:fixed; top:calc(116px + env(safe-area-inset-top,0px)); right:calc(14px + env(safe-area-inset-right,0px)); z-index:6;
     font-size:24px; padding:10px 14px; margin:0; border-radius:9px; background:var(--edge);
     border:none; border-bottom:3px solid #212a4a; cursor:pointer;}
@@ -344,6 +346,7 @@
   <button class="primary" id="teamClose" style="margin-top:10px; width:100%;">Close</button>
 </aside>
 <div id="jobLine" class="hide"></div>
+<div id="online" class="hide"></div>
 <div id="cleanLine" class="hide"></div>
 
 <!-- BLOCKY BLOCK CLEANUP: Asher's third job. The Octomon have trashed the Blocklands. -->
@@ -445,7 +448,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 33</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 34</p>
   </div>
 </div>
 
@@ -2510,6 +2513,7 @@ async function capture() {
   missed.delete(foe.id);                      // caught at last: it is no longer one that got away
   levels[foe.id] = (levels[foe.id] || 0) + 1; // every catch of the same one levels it up
   gotcha(foe.name);                           // the big GOTCHA! and its sound
+  mpSend({ type: 'catch', what: foe.name, shiny: !!foe.shiny });   // tell the others on the secret server
   say('GOTCHA! You caught the ' + foe.name + '.', true);
   await sleep(900);                           // let it land before the log fills with lines
   if (first) say(foe.name + ' joins your Octo Log. (' + logCount() + '/' + LOG_SLOTS + ')');
@@ -2658,6 +2662,73 @@ function drawTeamBar() {
     }
   });
 }
+// ---- THE SECRET SERVER: everyone who typed the same code shares one world -------------------
+// Only where you are is shared. Your catches, money and Octomon stay on your own iPad.
+const MULTI_URL = params.get('mp') || 'wss://play.asherdrewsmolarz.com';
+const MP = { ws: null, id: null, others: new Map(), sendT: 0, retry: null, denied: false };
+function nameTexture(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.font = 'bold 34px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 7; x.strokeStyle = 'rgba(20,24,46,.9)'; x.strokeText(text, 128, 32);
+  x.fillStyle = '#ffffff'; x.fillText(text, 128, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function mpAdd(p) {
+  if (MP.others.has(p.id)) return;
+  const g = new THREE.Group();
+  const body = emojiSprite(p.skin || '🧑', tune.playerSize);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTexture(p.name || 'Player'), transparent: true, depthTest: false }));
+  tag.center.set(0.5, 0); tag.scale.set(2.0, 0.5, 1); tag.position.y = tune.playerSize + 0.15;
+  g.add(body, tag, blobShadow());
+  g.position.set(p.x || 0, 0, p.z || 0); scene3.add(g);
+  MP.others.set(p.id, { ...p, g, body, tx: p.x || 0, tz: p.z || 0 });
+}
+function mpRemove(id) { const o = MP.others.get(id); if (o) { scene3.remove(o.g); MP.others.delete(id); } }
+function mpBadge() {
+  const el = $('online'); if (!el) return;
+  const on = MP.ws && MP.ws.readyState === 1 && MP.id;
+  el.classList.toggle('hide', !on || scene !== 'play');
+  if (on) el.textContent = '👥 ' + (MP.others.size + 1) + ' playing on the secret server';
+}
+function mpSend(m) { if (MP.ws && MP.ws.readyState === 1 && MP.id) MP.ws.send(JSON.stringify(m)); }
+function mpConnect() {
+  if (!secretCode || !MULTI_URL || MP.denied || (MP.ws && MP.ws.readyState <= 1)) return;
+  let ws; try { ws = new WebSocket(MULTI_URL); } catch (e) { return; }
+  MP.ws = ws;
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', code: secretCode, name: (players[current] || {}).name || 'Player', skin }));
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'welcome') { MP.id = m.id; (m.players || []).forEach(mpAdd); mpBadge(); }
+    else if (m.type === 'join') { mpAdd(m); mpBadge(); toast('👋 <b>' + m.name + '</b> joined the secret server!'); setTimeout(() => toast(null), 2500); }
+    else if (m.type === 'leave') { const o = MP.others.get(m.id); mpRemove(m.id); mpBadge(); if (o) { toast('👋 <b>' + o.name + '</b> left'); setTimeout(() => toast(null), 2000); } }
+    else if (m.type === 'state') {
+      const o = MP.others.get(m.id); if (!o) return;
+      o.tx = m.x; o.tz = m.z;
+      if (m.skin && m.skin !== o.skin) { o.skin = m.skin; o.body.material.map = emojiTexture(m.skin); o.body.material.needsUpdate = true; }
+    }
+    else if (m.type === 'catch') { toast((m.shiny ? '✨ ' : '🎉 ') + '<b>' + m.name + '</b> caught a ' + m.what + '!'); setTimeout(() => toast(null), 2600); }
+    else if (m.type === 'denied') { MP.denied = m.why === 'code'; }
+  };
+  ws.onclose = () => {
+    MP.id = null; [...MP.others.keys()].forEach(mpRemove); mpBadge();
+    if (!MP.denied) { clearTimeout(MP.retry); MP.retry = setTimeout(mpConnect, 20000); }   // try again later; play on alone meanwhile
+  };
+  ws.onerror = () => {};
+}
+function mpUpdate(dt) {
+  if (!MP.ws) return;
+  MP.sendT -= dt;
+  if (MP.sendT <= 0 && MP.id) {
+    MP.sendT = 0.1;
+    mpSend({ type: 'state', x: P.x, z: P.z, fx: P.fx, fz: P.fz, region: regionAtPlayer(), skin });
+  }
+  const k = Math.min(1, dt * 10);
+  for (const o of MP.others.values()) {
+    o.g.position.x += (o.tx - o.g.position.x) * k;
+    o.g.position.z += (o.tz - o.g.position.z) * k;
+  }
+}
 function rollTumbleweeds(dt) {
   for (const t of tumbleweeds) {
     t.t += dt; t.x += t.speed * dt;
@@ -2760,7 +2831,7 @@ const scenes = {
       if (popping) faceSpot(dt, state.pending || creature);
       showRegion();
       if (!meeting && !popping) { shopDoor(dt); rangerDoor(dt); centerDoor(dt); fishDoor(dt); cleanDoor(dt); }
-      drawMini(dt); rollTumbleweeds(dt);
+      drawMini(dt); rollTumbleweeds(dt); mpUpdate(dt);
       updateJob(dt); updateClean(dt);
       if (!meeting && creature && creature.popT >= 1 && (pressed('Enter') || pressed('Space'))) meet(); // laptop testing
       updateCreature(dt);
@@ -2777,6 +2848,7 @@ function startPlay() {
   $('title').classList.add('hide');
   ['region', 'hint', 'balls', 'logBtn', 'teamBtn', 'mini'].forEach(id => $(id).classList.remove('hide'));
   hudLog(); hudMoney(); showRegion();
+  mpConnect();
   events.push({ type: 'scene', name: 'play' });
 }
 function showTitle() {
@@ -3036,11 +3108,13 @@ playerSprite = emojiSprite(skin, tune.playerSize); playerShadow = blobShadow();
 scene3.add(playerSprite, playerShadow);
 reset();
 scene = params.get('scene') || 'title';
-// the secret code: only people who know it get past the first screen
+// the secret code: only people who know it get past the first screen. The same code is what the
+// secret server checks, so typing it here is also how you join the shared world.
+let secretCode = params.get('code') || '';
 function showGate() {
   $('gate').classList.remove('hide'); $('gateCode').value = ''; $('gateMsg').textContent = '';
   const go = () => {
-    if ($('gateCode').value.trim().toLowerCase() === 'octomon') { $('gate').classList.add('hide'); showTitle(); }
+    if ($('gateCode').value.trim().toLowerCase() === 'octomon') { secretCode = $('gateCode').value.trim(); $('gate').classList.add('hide'); showTitle(); }
     else { $('gateMsg').textContent = 'Wrong code! Ask Asher.'; $('gateCode').value = ''; }
   };
   $('gateGo').onclick = go;
