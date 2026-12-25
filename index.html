@@ -305,6 +305,16 @@
 <div id="stick" class="hide"><div id="knob"></div></div>
 <div id="hint" class="hide"><span>left thumb: walk</span><span>right thumb: turn camera</span></div>
 
+<!-- THE SECRET SERVER CODE (Asher): the game asks for the code before you can play -->
+<div id="gate" class="cover hide">
+  <div class="panel" style="text-align:center;">
+    <h1>🔒 SECRET SERVER</h1>
+    <p class="sub">Type the secret code to join.</p>
+    <input type="text" id="gateCode" maxlength="20" placeholder="Secret code" autocomplete="off" autocapitalize="off" style="width:100%; text-align:center;">
+    <p class="sub" id="gateMsg" style="min-height:1.2em; color:#ff8a7a;"></p>
+    <button class="primary" id="gateGo" style="width:100%;">Join</button>
+  </div>
+</div>
 <div id="title" class="cover hide">
   <div class="panel">
     <h1>OCTOMON</h1>
@@ -435,7 +445,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 30</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 31</p>
   </div>
 </div>
 
@@ -3004,7 +3014,17 @@ playerSprite = emojiSprite(skin, tune.playerSize); playerShadow = blobShadow();
 scene3.add(playerSprite, playerShadow);
 reset();
 scene = params.get('scene') || 'title';
-if (scene === 'title') showTitle();
+// the secret code: only people who know it get past the first screen
+function showGate() {
+  $('gate').classList.remove('hide'); $('gateCode').value = ''; $('gateMsg').textContent = '';
+  const go = () => {
+    if ($('gateCode').value.trim().toLowerCase() === 'octomon') { $('gate').classList.add('hide'); showTitle(); }
+    else { $('gateMsg').textContent = 'Wrong code! Ask Asher.'; $('gateCode').value = ''; }
+  };
+  $('gateGo').onclick = go;
+  $('gateCode').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+if (scene === 'title') showGate();
 if (scene === 'play') startPlay();
 if (scene === 'figures') { // every Octomon side by side, in play's look — for checking the models
   // ?only=pirate,swoopy shows just those, close up, for looking hard at one model
