@@ -335,7 +335,7 @@
 </div>
 
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
-<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/10</button>
+<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/12</button>
 <button id="carBtn" class="hide">🏎️</button>
 <button id="teamBtn" class="hide">🎒 Team</button>
 <canvas id="mini" class="hide" width="340" height="340"></canvas>
@@ -448,7 +448,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 36</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 37</p>
   </div>
 </div>
 
@@ -597,6 +597,12 @@ const POOL = [
   // black, who lives in the Wild West
   { id:'squid', pay:8,     name:'Squid Guy Boss', sprite:'🦑', types:['cowboy'],           rarity:'6/10',
     tiles:['X'],             weight:20, hp:28, base:0.22 },
+  // From Asher's Wild West drawing (Dec 24): THE BANDIT (brown and tan) and the LONG HORNED
+  // BULL (black body, brown face, huge horns). Both live in the Wild West's tumbleweed brush.
+  { id:'bandit', pay:10,   name:'The Bandit',     sprite:'🤠', types:['cowboy','fighting'], rarity:'7/10',
+    tiles:['X'],             weight:10, hp:30, base:0.16 },
+  { id:'bull', pay:14,     name:'Long Horned Bull', sprite:'🐂', types:['cowboy','rock'],   rarity:'9/10',
+    tiles:['X'],             weight:6,  hp:38, base:0.12 },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
@@ -605,7 +611,7 @@ const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game no
 const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
-const LOG_SLOTS = 10;   // 8 + Rage Monster Jr. + Squid Guy Boss
+const LOG_SLOTS = 12;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull
 const SAND_TO_EVOLVE = 8;   // eight, because Octomon
 
 // The balls. Asher played twice, said catching was too hard, and designed three better ones.
@@ -1173,6 +1179,38 @@ MODELS.squid = [
   [-.21, 1.24, .205, .04, .04, .01, '#f4efe2'], [.27, 1.24, .205, .04, .04, .01, '#f4efe2'],  // eye shine
   [0, 1.20, .195, .10, .04, .02, '#14121f'], [0, 1.16, .195, .05, .04, .02, '#14121f'],       // triangle nose
   [0, 1.37, 0, .22, .12, .18, '#6a3fc4'], [-.07, 1.44, 0, .12, .08, .14, '#8a5fe0'],          // the puff on top
+];
+// THE BANDIT, from Asher's drawing: a wide-brimmed hat with a zigzag band, a big moustache,
+// a brown shirt, tan trousers and boots
+MODELS.bandit = [
+  [-.12, .07, .02, .14, .14, .22, '#3a2414'], [.12, .07, .02, .14, .14, .22, '#3a2414'],      // boots
+  [-.12, .31, 0, .13, .34, .14, '#c9a46b'], [.12, .31, 0, .13, .34, .14, '#c9a46b'],          // tan trousers
+  [0, .50, 0, .37, .06, .23, '#3a2414'], [0, .50, .12, .08, .05, .01, '#e8b923'],             // belt and buckle
+  [0, .69, 0, .36, .34, .22, '#7a4a22'],                                                       // brown shirt
+  [-.24, .67, 0, .10, .32, .12, '#7a4a22'], [.24, .67, 0, .10, .32, .12, '#7a4a22'],          // arms
+  [-.24, .47, 0, .09, .08, .10, '#d9b48a'], [.24, .47, 0, .09, .08, .10, '#d9b48a'],          // hands
+  [0, .87, 0, .30, .06, .24, '#c0392b'],                                                       // neckerchief
+  [0, 1.02, 0, .28, .28, .26, '#d9b48a'],                                                      // head
+  [-.06, 1.06, .135, .04, .04, .01, '#14121f'], [.06, 1.06, .135, .04, .04, .01, '#14121f'],  // eyes
+  [0, .97, .135, .20, .04, .02, '#3a2414'], [-.12, .95, .135, .06, .04, .02, '#3a2414'], [.12, .95, .135, .06, .04, .02, '#3a2414'],  // big moustache
+  [0, 1.19, 0, .64, .05, .60, '#8a5a2b'], [0, 1.31, 0, .24, .22, .22, '#8a5a2b'],             // hat brim and crown
+  [0, 1.23, 0, .26, .04, .24, '#e3c38a'],                                                      // zigzag band
+];
+// LONG HORNED BULL, from Asher's drawing: a big black body, a brown face and huge horns
+MODELS.bull = [
+  [-.24, .18, .18, .14, .36, .14, '#1a1a1a'], [.24, .18, .18, .14, .36, .14, '#1a1a1a'],
+  [-.24, .18, -.28, .14, .36, .14, '#1a1a1a'], [.24, .18, -.28, .14, .36, .14, '#1a1a1a'],   // legs
+  [-.24, .03, .18, .15, .06, .15, '#555555'], [.24, .03, .18, .15, .06, .15, '#555555'],
+  [-.24, .03, -.28, .15, .06, .15, '#555555'], [.24, .03, -.28, .15, .06, .15, '#555555'],   // hooves
+  [0, .56, -.05, .72, .44, .78, '#1f1f1f'], [0, .84, -.12, .56, .18, .46, '#1f1f1f'],          // body and shoulder hump
+  [0, .60, -.47, .06, .30, .06, '#1f1f1f'],                                                    // tail
+  [0, .70, .44, .40, .36, .30, '#7a4a22'], [0, .60, .60, .30, .16, .06, '#a8754a'],           // brown face and snout
+  [-.07, .60, .635, .05, .04, .01, '#14121f'], [.07, .60, .635, .05, .04, .01, '#14121f'],    // nostrils
+  [-.12, .78, .595, .06, .06, .01, '#14121f'], [.12, .78, .595, .06, .06, .01, '#14121f'],    // eyes
+  [-.12, .83, .595, .11, .03, .01, '#14121f'], [.12, .83, .595, .11, .03, .01, '#14121f'],    // grumpy brows
+  [-.44, .88, .44, .50, .08, .08, '#efe3c2'], [.44, .88, .44, .50, .08, .08, '#efe3c2'],      // long horns
+  [-.68, .99, .44, .08, .22, .08, '#efe3c2'], [.68, .99, .44, .08, .22, .08, '#efe3c2'],      // turned-up ends
+  [-.68, 1.12, .44, .08, .06, .08, '#3a2a1c'], [.68, 1.12, .44, .08, .06, .08, '#3a2a1c'],    // dark tips
 ];
 // KING CRAB PANTS: Mr. Crab Pants after 8 Sandstone — a gold crown with gems and a gold belt
 MODELS.kingcrab = MODELS.crab.map(p => p[6] === '#3a2c18' ? [...p.slice(0, 6), '#e8b923'] : p).concat([
