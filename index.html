@@ -448,7 +448,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 40</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 41</p>
   </div>
 </div>
 
@@ -2756,7 +2756,8 @@ function mpBadge() {   // always say where you stand, so "I can't see my cousin"
   const on = MP.ws && MP.ws.readyState === 1 && MP.id;
   el.classList.toggle('hide', !secretCode || scene !== 'play');
   el.style.color = on ? '#c9f5cf' : '#ffd27a';
-  el.textContent = on ? '👥 ' + (MP.others.size + 1) + ' playing on the secret server'
+  const names = [...MP.others.values()].map(o => o.name).slice(0, 5).join(', ');
+  el.textContent = on ? '👥 ' + (MP.others.size + 1) + ' playing' + (names ? ': you, ' + names : ' on the secret server')
     : MP.denied ? '⚠️ wrong code for the secret server' : '📡 joining the secret server…';
 }
 function mpSend(m) { if (MP.ws && MP.ws.readyState === 1 && MP.id) MP.ws.send(JSON.stringify(m)); }
