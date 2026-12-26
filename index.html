@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 48</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 49</p>
   </div>
 </div>
 
@@ -1344,6 +1344,7 @@ function fillMesh(parts, material, pivot) {
 // SHINY OCTOMON (Asher's cousins' idea): the same model with every colour turned round the wheel
 function ensureModel(id) {
   if (id === 'crab' && evolved) return MODELS.kingcrab;   // once he evolves, he wears the crown
+  if (id === 'shiny_crab' && evolved) id = 'shiny_kingcrab'; // and so does his shiny form
   if (MODELS[id] || !id.startsWith('shiny_')) return MODELS[id];
   const base = MODELS[id.slice(6)]; if (!base) return null;
   MODELS[id] = base.map(p => { const q = p.slice(); const c = new THREE.Color(p[6]);
@@ -1692,9 +1693,19 @@ function drawLog() {
     const where = d.id === 'rage'
       ? 'Catch every other shiny first (' + gotOthers + '/' + others.length + '), then 1 in 100 Rage Monsters'
       : '1 in 100 chance';
-    el.innerHTML = `<div class="s">${picHtml({ id: 'shiny_' + d.id, sprite: '✨' })}</div><div class="n">Shiny ${d.name}</div>` +
+    const isCrab = d.id === 'crab';   // his own shiny card stays Mr. Crab Pants, even after he evolves
+    el.innerHTML = `<div class="s">${picHtml({ id: isCrab ? 'shiny_mrcrab' : 'shiny_' + d.id, sprite: '✨' })}</div><div class="n">Shiny ${isCrab ? 'Mr. Crab Pants' : d.name}</div>` +
       typeChips(d) + `<div class="r">${got ? '✨ caught' : 'not caught'}</div>` + catchLine(d) + `<div class="w">${where}</div>`;
     shBox.appendChild(el);
+    // Asher: a Shiny King Crab Pants too, right after Shiny Mr. Crab Pants
+    if (d.id === 'crab') {
+      const k = document.createElement('div'), kGot = got && evolved;
+      k.className = 'card' + (kGot ? '' : ' empty');
+      k.innerHTML = `<div class="s">${picHtml({ id: 'shiny_kingcrab', sprite: '👑' })}</div><div class="n">Shiny King Crab Pants</div>` +
+        typeChips(d) + `<div class="r">${kGot ? '✨ evolved' : 'not evolved yet'}</div>` +
+        `<div class="w">Catch a Shiny Mr. Crab Pants, then evolve him with ${SAND_TO_EVOLVE} Sandstone</div>`;
+      shBox.appendChild(k);
+    }
   });
   // the ones Asher has designed but that are not in the world yet
   const soon = $('soon'); soon.innerHTML = '';
