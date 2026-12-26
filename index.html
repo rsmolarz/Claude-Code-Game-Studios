@@ -336,7 +336,7 @@
 </div>
 
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
-<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/13</button>
+<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/14</button>
 <button id="carBtn" class="hide">🏎️</button>
 <button id="teamBtn" class="hide">🎒 Team</button>
 <canvas id="mini" class="hide" width="340" height="340"></canvas>
@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 45</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 46</p>
   </div>
 </div>
 
@@ -610,6 +610,10 @@ const POOL = [
   // shirt and green trousers. He lives in the snow drifts of Snowy Peaks.
   { id:'flake', pay:9,     name:'Snowflake Man',  sprite:'❄️', types:['ice'],             rarity:'6/10',
     tiles:['Y'],             weight:20, hp:28, base:0.20 },
+  // TIN SOLDIER — from Asher's cousin's Christmas decoration (Dec 25): tall black hat with a gold
+  // badge, fuzzy white face, red nose, red coat, black belt, blue trousers. Snowy Peaks.
+  { id:'tin', pay:12,      name:'Tin Soldier',    sprite:'💂', types:['ice','fighting'],  rarity:'8/10',
+    tiles:['Y'],             weight:10, hp:32, base:0.14 },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
@@ -618,7 +622,7 @@ const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game no
 const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West', Y:'Snowy Peaks' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
-const LOG_SLOTS = 13;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull + Snowflake Man
+const LOG_SLOTS = 14;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull + Snowflake Man + Tin Soldier
 const SAND_TO_EVOLVE = 8;   // eight, because Octomon
 
 // The balls. Asher played twice, said catching was too hard, and designed three better ones.
@@ -1257,6 +1261,22 @@ MODELS.flake = [
   [0, 1.52, 0, .07, .34, .07, '#ffffff'], [0, 1.73, 0, .22, .06, .07, '#e4f2ff'], [0, 1.74, 0, .06, .18, .07, '#e4f2ff'],            // middle arm up
   [-.15, 1.42, 0, .07, .18, .07, '#ffffff'], [-.23, 1.56, 0, .07, .18, .07, '#ffffff'], [-.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [-.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
   [.15, 1.42, 0, .07, .18, .07, '#ffffff'], [.23, 1.56, 0, .07, .18, .07, '#ffffff'], [.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
+];
+// TIN SOLDIER, from the cousin's sparkly Christmas decoration
+MODELS.tin = [
+  [-.11, .07, .02, .15, .14, .20, '#151515'], [.11, .07, .02, .15, .14, .20, '#151515'],      // black boots
+  [-.11, .31, 0, .14, .34, .15, '#2a3fbf'], [.11, .31, 0, .14, .34, .15, '#2a3fbf'],          // blue trousers
+  [0, .69, 0, .44, .44, .26, '#c2262b'],                                                       // red coat
+  [-.15, .71, .135, .05, .38, .01, '#2a3fbf'], [.15, .71, .135, .05, .38, .01, '#2a3fbf'],    // blue straps
+  [0, .78, .136, .05, .05, .01, '#e3b33a'], [0, .66, .136, .05, .05, .01, '#e3b33a'],         // gold buttons
+  [0, .52, 0, .46, .07, .27, '#111111'], [0, .52, .14, .11, .06, .01, '#e3b33a'],             // black belt, gold buckle
+  [-.28, .67, 0, .11, .38, .13, '#c2262b'], [.28, .67, 0, .11, .38, .13, '#c2262b'],          // red sleeves
+  [-.28, .45, 0, .13, .09, .15, '#f1e8d0'], [.28, .45, 0, .13, .09, .15, '#f1e8d0'],          // fuzzy white cuffs
+  [0, 1.04, 0, .32, .28, .28, '#f1e8d0'],                                                      // fuzzy white face
+  [-.07, 1.08, .145, .04, .04, .01, '#111111'], [.07, 1.08, .145, .04, .04, .01, '#111111'],  // eyes
+  [0, 1.03, .15, .06, .06, .03, '#e2402f'],                                                    // red nose
+  [0, .97, .145, .12, .03, .01, '#111111'],                                                    // smile
+  [0, 1.34, 0, .32, .32, .30, '#151515'], [0, 1.36, .155, .10, .10, .01, '#e3b33a'],          // tall black hat, gold badge
 ];
 // SHINY SNOWFLAKE MAN: his own shiny colours, since plain white can't change hue — icy blue head
 // and arms, a gold shirt and dark blue trousers
