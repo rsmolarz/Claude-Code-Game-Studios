@@ -315,6 +315,7 @@
     <input type="text" id="gateCode" maxlength="20" placeholder="Secret code" autocomplete="off" autocapitalize="off" style="width:100%; text-align:center;">
     <p class="sub" id="gateMsg" style="min-height:1.2em; color:#ff8a7a;"></p>
     <button class="primary" id="gateGo" style="width:100%;">Join</button>
+    <button id="gateSolo" style="width:100%; margin-top:8px;">Play alone (no code)</button>
   </div>
 </div>
 <div id="title" class="cover hide">
@@ -448,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 42</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 43</p>
   </div>
 </div>
 
@@ -575,7 +576,7 @@ const POOL = [
   { id:'grasslet', pay:2,  name:'Grasslet',       sprite:'🐛', types:['grass','bug'],      rarity:'2/10',
     tiles:['H'],             weight:38, hp:16, base:0.34 },
   { id:'swoopy', pay:4,    name:'Swoopy',         sprite:'🦇', types:[],                   rarity:'4/10',
-    tiles:['H','B'],         weight:14, hp:18, base:0.30 },
+    tiles:['H','B','Y'],     weight:14, hp:18, base:0.30 },   // Y: also in Snowy Peaks until it gets its own Octomon
   { id:'pirate', pay:5,    name:'St. Pirate',     sprite:'🏴‍☠️', types:['fighting','water'], rarity:'5/10',
     tiles:['S'],             weight:20, hp:26, base:0.24, move:'hook' },
   { id:'taco', pay:9,      name:'Tacoman',        sprite:'🌮', types:['taco','rock'],      rarity:'10/10',
@@ -585,7 +586,7 @@ const POOL = [
   { id:'mech', pay:10,     name:'Mech',           sprite:'🤖', types:['mech','fighting'],  rarity:'10/10',
     tiles:['B'],             weight:22, hp:34, base:0.14, move:'blast' },
   { id:'flyer', pay:14,    name:'Mr. Flyer',      sprite:'🦅', types:['flying','water'],   rarity:'12/10',
-    tiles:['H','S','B','F'], weight:2,  hp:34, base:0.10, move:'bomb' },
+    tiles:['H','S','B','F','Y'], weight:2,  hp:34, base:0.10, move:'bomb' },
   { id:'rage', pay:20,     name:'Rage Monster',   sprite:'🤼', everyType:true,             rarity:'RAREST',
     tiles:['F'],             weight:4,  hp:40, base:0.08, move:'wrestle', lastOne:true },
   // Rage Monster Jr. — in the game now (Asher asked). Every type except Rage Power, the
@@ -609,7 +610,7 @@ const POOL = [
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
 const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game now
 // where each one lives, worked out from its encounter tiles
-const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West' };
+const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West', Y:'Snowy Peaks' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
 const LOG_SLOTS = 12;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull
@@ -636,11 +637,12 @@ const SHOP_STOCK = [
 // Every region: the encounter tile its Octomon hide in, and the name shown on screen.
 // at: where the Hypercar drops you, on open ground well inside the region.
 const REGIONS = {
-  forest: { name:'THE DEEP DARK FOREST',   hide:'F', icon:'🌳', at:[12 + 14, 15 + 7] },
-  grass:  { name:'GRASS APOCALYPSE',    hide:'H', icon:'🌿', at:[39 + 14, 15 + 7] },
-  beach:  { name:'BEACH LAYER',         hide:'S', icon:'🏖️', at:[15 + 14, 39 + 7] },
-  blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[39 + 14, 39 + 7] },
-  west:   { name:'THE WILD WEST',       hide:'X', icon:'🤠', at:[7, 31] },
+  forest: { name:'THE DEEP DARK FOREST',   hide:'F', icon:'🌳', at:[12 + 14, 15 + 14] },
+  grass:  { name:'GRASS APOCALYPSE',    hide:'H', icon:'🌿', at:[39 + 14, 15 + 14] },
+  beach:  { name:'BEACH LAYER',         hide:'S', icon:'🏖️', at:[15 + 14, 39 + 14] },
+  blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[39 + 14, 39 + 14] },
+  west:   { name:'THE WILD WEST',       hide:'X', icon:'🤠', at:[7, 38] },
+  snow:   { name:'SNOWY PEAKS',         hide:'Y', icon:'❄️', at:[75, 38] },
   cross:  { name:'THE CROSSROADS',    hide:null },
 };
 // Skins. The first twelve are there from the start; the rest unlock as the Octo Log fills, one
@@ -694,8 +696,9 @@ sun.position.set(-12, 22, 8); scene3.add(sun);
 // Asher added THE WILD WEST (Dec 24): a desert strip on the west side of the old world, so the
 // grid grew from 54 to 68. The old 54x54 world sits at (OX, OZ) inside it, generated exactly
 // as before, with ocean to the north and south of it.
-const L = 54, OX = 14, OZ = 7;
-const N = 68;
+const L = 54, OX = 14, OZ = 14;
+const N = 82;   // Dec 25: grew again for the SNOWY PEAKS on the east side (Asher's cousin's idea)
+const EX = OX + L;   // the snow starts at this column
 const MX = OX + L / 2, MZ = OZ + L / 2;   // the crossroads paths run along MX-1/MX and MZ-1/MZ
 let MAP = [];
 const wx = tx => tx - N / 2 + 0.5;          // tile -> world
@@ -708,7 +711,7 @@ const RANGER = { x0:MX - 6, x1:MX - 3, z0:MZ - 5, z1:MZ - 2 };
 // the Octomon Center: heals your team (Asher asked for one). South-east of the crossroads.
 const CENTER = { x0:MX + 2, x1:MX + 5, z0:MZ + 2, z1:MZ + 5 };
 const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q', 'O', 'C']);
-const HIDES = new Set(['H', 'F', 'S', 'B', 'X']);
+const HIDES = new Set(['H', 'F', 'S', 'B', 'X', 'Y']);
 // how far a tile is from the edge of the old world's square
 const edgeL = (x, z) => Math.min(x - OX, z - OZ, OX + L - 1 - x, OZ + L - 1 - z);
 
@@ -718,6 +721,7 @@ const onPathTile = (x, z) => x >= OX && x < OX + L && z >= OZ && z < OZ + L &&
   (x === MX - 1 || x === MX || z === MZ - 1 || z === MZ);
 function regionOf(x, z) {
   if (x < OX) return 'west';
+  if (x >= EX) return 'snow';
   if (onPathTile(x, z)) return 'cross';
   return z < MZ - 1 ? (x < MX - 1 ? 'forest' : 'grass') : (x < MX - 1 ? 'beach' : 'blocky');
 }
@@ -803,6 +807,24 @@ function makeMap() {
     MAP[z][x] = c;
   }
   for (let z = MZ - 3; z <= MZ + 2; z++) for (let x = 5; x <= 9; x++) if (MAP[z][x] === 'C') MAP[z][x] = 'd';   // the Hypercar stop
+  // open the old east wall too, so the grasslands and the blocky lands lead into the snow
+  for (let z = 3; z < L - 3; z++) for (let x = L - 3; x < L; x++) {
+    const gx = x + OX, gz = z + OZ;
+    if (MAP[gz][gx] !== 'T') continue;
+    MAP[gz][gx] = z < L / 2 - 1 ? (rng() < 0.05 ? 'T' : 'g') : 'b';
+  }
+  // SNOWY PEAKS: white snow, snow drifts to search in, pine trees, and a road in from the crossroads
+  const drifts = [[75, OZ + 10, 3.4], [76, OZ + 20, 3.0], [74, OZ + 37, 3.4], [76, OZ + 47, 3.2]];
+  for (let z = OZ; z < OZ + L; z++) for (let x = EX; x < N; x++) {
+    let c = 'n';
+    for (const [cx, cz, r] of drifts) if (Math.hypot(x - cx, z - cz) < r + rng() * 1.2) c = 'Y';
+    if (c === 'n' && rng() < 0.07) c = 'T';
+    if (z === MZ - 1 || z === MZ) c = 'p';                          // the east road
+    const e = Math.min(N - 1 - x, z - OZ, OZ + L - 1 - z);
+    if (e < 2 || (e === 2 && rng() < 0.45)) c = 'T';
+    MAP[z][x] = c;
+  }
+  for (let z = MZ - 3; z <= MZ + 2; z++) for (let x = 72; x <= 78; x++) if (MAP[z][x] === 'T') MAP[z][x] = 'n';   // the Hypercar stop
 }
 
 const mat = () => new THREE.MeshLambertMaterial({ flatShading: true });
@@ -825,6 +847,7 @@ function buildWorld() {
     b:'#7d6a55', B:'#6b5a47', R:'#5a6478', // Blocky Lands
     p:'#7a6a4e', K:'#8d7a4e', Q:'#6b5a3a', O:'#8d7a4e',  // the crossroads and the shop
     d:'#c9955b', X:'#b5844e', C:'#c9955b',             // the Wild West
+    n:'#eef3f7', Y:'#dde7ef',                           // Snowy Peaks
   };
 
   // ground: one block per tile, top face at y = 0 (water and the path sit a little lower)
@@ -910,6 +933,7 @@ function buildWorld() {
     S: { n:[3,4], h:[0.45,0.35], w:[0.11,0.06], c:['#cdb470', '#b89a52'] },  // Beach
     B: { n:[2,3], h:[0.34,0.30], w:[0.34,0.16], c:['#8a7a66', '#6f6252'] },  // Blocky Lands
     X: { n:[2,3], h:[0.38,0.28], w:[0.30,0.14], c:['#9c6b35', '#7f5527'] },  // Wild West: dry tumbleweed brush
+    Y: { n:[2,3], h:[0.36,0.28], w:[0.36,0.18], c:['#ffffff', '#d6e3ee'] },  // Snowy Peaks: snow drifts
   };
   const blades = [];
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -1804,7 +1828,7 @@ const SHIFT_TIME = 300;   // seconds for the whole shift of 5. Asher: 5 minutes,
 let shiftLeft = 0;        // 0 = no shift running
 const clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const nextPay = () => RANGER_TOTALS[shiftSaved + 1] - RANGER_TOTALS[shiftSaved];
-const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest', X:'west' };
+const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest', X:'west', Y:'snow' };
 const RDOOR = { x: (wx(RANGER.x0) + wx(RANGER.x1)) / 2 + 1.2, z: (wx(RANGER.z0) + wx(RANGER.z1)) / 2 + 2.3 };
 let rangerCooldown = 0, job = null, offer = null, jobsDone = 0;
 function rangerDoor(dt) {
@@ -2803,6 +2827,28 @@ function mpUpdate(dt) {
     o.g.position.z += (o.tz - o.g.position.z) * k;
   }
 }
+// falling snowflakes around you while you're in Snowy Peaks
+let snowPts = null;
+function letItSnow(dt) {
+  const inSnow = regionAtPlayer() === 'snow';
+  if (!snowPts) {
+    if (!inSnow) return;
+    const n = 500, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 24; pos[i * 3 + 1] = Math.random() * 9; pos[i * 3 + 2] = (Math.random() - .5) * 24; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    snowPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0.9 }));
+    scene3.add(snowPts);
+  }
+  snowPts.visible = inSnow;
+  if (!inSnow) return;
+  snowPts.position.set(P.x, 0, P.z);
+  const a = snowPts.geometry.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    let y = a.getY(i) - dt * 1.4; if (y < 0) y += 9;
+    a.setY(i, y); a.setX(i, a.getX(i) + Math.sin((y + i) * 0.7) * dt * 0.3);
+  }
+  a.needsUpdate = true;
+}
 function rollTumbleweeds(dt) {
   for (const t of tumbleweeds) {
     t.t += dt; t.x += t.speed * dt;
@@ -2815,7 +2861,7 @@ function rollTumbleweeds(dt) {
 }
 // ---- THE MINI MAP: the whole world from above, with you, any wild Octomon and the buildings ----
 const MINI_COL = { p:'#c9b48a', g:'#62b552', f:'#2f6b34', s:'#ecd9a2', b:'#a3a294', H:'#3f8f37', F:'#1d4a22', S:'#d1b46e', B:'#7d7c70',
-  T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f', d:'#d6a565', X:'#a8743c', C:'#2f7a2c' };
+  T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f', d:'#d6a565', X:'#a8743c', C:'#2f7a2c', n:'#f4f8fb', Y:'#cfdde8' };
 let miniBase = null, miniT = 0;
 function drawMini(dt) {
   miniT -= dt; if (miniT > 0) return; miniT = 0.1;
@@ -2910,7 +2956,7 @@ const scenes = {
       if (popping) faceSpot(dt, state.pending || creature);
       showRegion();
       if (!meeting && !popping) { shopDoor(dt); rangerDoor(dt); centerDoor(dt); fishDoor(dt); cleanDoor(dt); }
-      drawMini(dt); rollTumbleweeds(dt); mpUpdate(dt);
+      drawMini(dt); rollTumbleweeds(dt); mpUpdate(dt); letItSnow(dt);
       updateJob(dt); updateClean(dt);
       if (!meeting && creature && creature.popT >= 1 && (pressed('Enter') || pressed('Space'))) meet(); // laptop testing
       updateCreature(dt);
@@ -3198,6 +3244,7 @@ function showGate() {
     else { $('gateMsg').textContent = 'Wrong code! Ask Asher.'; $('gateCode').value = ''; }
   };
   $('gateGo').onclick = go;
+  $('gateSolo').onclick = () => { secretCode = ''; $('gate').classList.add('hide'); showTitle(); };   // Asher: play on your own, no secret server
   $('gateCode').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 if (scene === 'title') showGate();
