@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 47</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 48</p>
   </div>
 </div>
 
@@ -1286,6 +1286,7 @@ MODELS.shiny_flake = MODELS.flake.map(p => {
   return q;
 });
 // KING CRAB PANTS: Mr. Crab Pants after 8 Sandstone — a gold crown with gems and a gold belt
+MODELS.mrcrab = MODELS.crab;   // the plain Mr. Crab Pants, for his Index card after he evolves
 MODELS.kingcrab = MODELS.crab.map(p => p[6] === '#3a2c18' ? [...p.slice(0, 6), '#e8b923'] : p).concat([
   [0, 1.07, 0, .52, .10, .40, '#e8b923'],                                         // crown band
   [-.20, 1.17, 0, .08, .12, .08, '#f2c933'], [0, 1.19, 0, .08, .16, .08, '#f2c933'], [.20, 1.17, 0, .08, .12, .08, '#f2c933'],
@@ -1640,7 +1641,9 @@ function drawLog() {
   const me = players[current];
   $('logHeading').textContent = me ? me.name.toUpperCase() + "'S OCTOMON INDEX" : 'OCTOMON INDEX';
   const box = $('cards'); box.innerHTML = '';
-  POOL.forEach(d => {
+  POOL.forEach(d0 => {
+    // Asher: King Crab Pants gets his own card in the normal Index, right after Mr. Crab Pants
+    const d = d0.id === 'crab' ? { ...d0, name: 'Mr. Crab Pants', sprite: '🦀', id: 'crab', pic: 'mrcrab' } : d0;
     const got = caught.has(d.id);
     const gotAway = !got && missed.has(d.id);
     const el = document.createElement('div');
@@ -1648,7 +1651,7 @@ function drawLog() {
     // the index shows every Octomon's name and types whether or not you have caught it —
     // Asher asked to "see what you need and what types they are", so nothing is hidden
     el.innerHTML =
-      `<div class="s">${picHtml(d)}</div>` +   // Asher: show every Octomon, caught or not, in 3D
+      `<div class="s">${picHtml(d.pic ? { id: d.pic, sprite: d.sprite } : d)}</div>` +   // Asher: show every Octomon, caught or not, in 3D
       `<div class="n">${d.name}</div>` +
       typeChips(d) +
       `<div class="r">${got ? 'Lv.' + (levels[d.id] || 1) + (hurt.has(d.id) ? ' · 💤 needs healing' : ' · caught') : gotAway ? 'got away' : 'not caught'}</div>` +
@@ -1656,6 +1659,14 @@ function drawLog() {
       (shinies.has(d.id) ? '<div class="c">✨ shiny caught</div>' : '') +
       `<div class="w">${homeOf(d)} · pays ${d.pay}</div>`;
     box.appendChild(el);
+    if (d.id === 'crab') {
+      const k = document.createElement('div');
+      k.className = 'card' + (evolved ? '' : ' empty');
+      k.innerHTML = `<div class="s">${picHtml({ id: 'kingcrab', sprite: '👑' })}</div><div class="n">King Crab Pants</div>` +
+        typeChips(d0) + `<div class="r">${evolved ? '✨ evolved' : 'not evolved yet'}</div>` +
+        `<div class="w">Evolve Mr. Crab Pants with ${SAND_TO_EVOLVE} Sandstone in 🎒 Team</div>`;
+      box.appendChild(k);
+    }
   });
   // special forms: rare versions of an Octomon, shown in their own row
   const special = $('special'); special.innerHTML = '';
@@ -1663,9 +1674,7 @@ function drawLog() {
   [{ id: 'santamech', name: 'Santa Mech', sprite: '🎅', got: hasSanta, base: mechD,
      where: 'Blocky Blocklands · 0.1% of Mechs · unlocks the Santa skin' },
    { id: 'snowrage', name: 'Snowman Rage Monster', sprite: '⛄', got: hasSnow, base: POOL.find(d => d.id === 'rage'),
-     where: 'Deep Dark Forest · 5% of Rage Monsters · unlocks the snowman skin and the Rage Wristband' },
-   { id: 'kingcrab', name: 'King Crab Pants', sprite: '👑', got: evolved, base: POOL.find(d => d.id === 'crab'), evo: true,
-     where: 'Evolve Mr. Crab Pants with ' + SAND_TO_EVOLVE + ' Sandstone in 🎒 Team' }].forEach(s => {
+     where: 'Deep Dark Forest · 5% of Rage Monsters · unlocks the snowman skin and the Rage Wristband' }].forEach(s => {
     const el = document.createElement('div');
     el.className = 'card' + (s.got ? '' : ' empty');
     el.innerHTML = `<div class="s">${picHtml(s)}</div><div class="n">${s.name}</div>` + typeChips(s.base) +
