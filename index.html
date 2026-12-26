@@ -336,7 +336,7 @@
 </div>
 
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
-<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/12</button>
+<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/13</button>
 <button id="carBtn" class="hide">🏎️</button>
 <button id="teamBtn" class="hide">🎒 Team</button>
 <canvas id="mini" class="hide" width="340" height="340"></canvas>
@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 43</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 44</p>
   </div>
 </div>
 
@@ -553,6 +553,7 @@ const TYPES = {
   rage:     { name:'Rage Power', icon:'💢', col:'#d1365a' },
   cowboy:   { name:'Cowboy',     icon:'🤠', col:'#a0612b' },   // Asher, for Squid Guy Boss
   cow:      { name:'Cow',        icon:'🐄', col:'#6b4a2b' },   // Asher, for the Long Horned Bull
+  ice:      { name:'Ice',        icon:'❄️', col:'#5aa9e6' },   // for Snowflake Man
 };
 const ALL_TYPES = Object.keys(TYPES);
 // what to show for one Octomon: a list of type ids, or null when nobody has decided yet
@@ -576,7 +577,7 @@ const POOL = [
   { id:'grasslet', pay:2,  name:'Grasslet',       sprite:'🐛', types:['grass','bug'],      rarity:'2/10',
     tiles:['H'],             weight:38, hp:16, base:0.34 },
   { id:'swoopy', pay:4,    name:'Swoopy',         sprite:'🦇', types:[],                   rarity:'4/10',
-    tiles:['H','B','Y'],     weight:14, hp:18, base:0.30 },   // Y: also in Snowy Peaks until it gets its own Octomon
+    tiles:['H','B'],         weight:14, hp:18, base:0.30 },
   { id:'pirate', pay:5,    name:'St. Pirate',     sprite:'🏴‍☠️', types:['fighting','water'], rarity:'5/10',
     tiles:['S'],             weight:20, hp:26, base:0.24, move:'hook' },
   { id:'taco', pay:9,      name:'Tacoman',        sprite:'🌮', types:['taco','rock'],      rarity:'10/10',
@@ -605,6 +606,10 @@ const POOL = [
     tiles:['X'],             weight:10, hp:30, base:0.16, move:'whip' },
   { id:'bull', pay:14,     name:'Long Horned Bull', sprite:'🐂', types:['cow','rock'],   rarity:'9/10',
     tiles:['X'],             weight:6,  hp:38, base:0.12, move:'rampage' },
+  // SNOWFLAKE MAN — Asher's cousin drew him (Dec 25): white head and snowflake arms, a red
+  // shirt and green trousers. He lives in the snow drifts of Snowy Peaks.
+  { id:'flake', pay:9,     name:'Snowflake Man',  sprite:'❄️', types:['ice'],             rarity:'6/10',
+    tiles:['Y'],             weight:20, hp:28, base:0.20 },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
@@ -613,7 +618,7 @@ const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game no
 const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West', Y:'Snowy Peaks' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
-const LOG_SLOTS = 12;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull
+const LOG_SLOTS = 13;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull + Snowflake Man
 const SAND_TO_EVOLVE = 8;   // eight, because Octomon
 
 // The balls. Asher played twice, said catching was too hard, and designed three better ones.
@@ -1236,6 +1241,22 @@ MODELS.bull = [
   [-.44, .88, .44, .50, .08, .08, '#efe3c2'], [.44, .88, .44, .50, .08, .08, '#efe3c2'],      // long horns
   [-.68, .99, .44, .08, .22, .08, '#efe3c2'], [.68, .99, .44, .08, .22, .08, '#efe3c2'],      // turned-up ends
   [-.68, 1.12, .44, .08, .06, .08, '#3a2a1c'], [.68, 1.12, .44, .08, .06, .08, '#3a2a1c'],    // dark tips
+];
+// SNOWFLAKE MAN, from Asher's cousin's drawing: a white head with square eyes and a big smile,
+// five white snowflake arms that end in little crosses, a red shirt and green trousers
+MODELS.flake = [
+  [-.10, .22, 0, .13, .44, .15, '#2e8b3e'], [.10, .22, 0, .13, .44, .15, '#2e8b3e'],          // green trousers
+  [0, .70, 0, .46, .52, .26, '#d1302b'],                                                       // red shirt
+  [0, 1.00, 0, .14, .10, .12, '#ffffff'],                                                            // neck
+  [0, 1.19, 0, .38, .34, .30, '#ffffff'],                                                            // white head
+  [-.08, 1.24, .155, .07, .07, .01, '#14121f'], [.08, 1.24, .155, .07, .07, .01, '#14121f'],  // square eyes
+  [0, 1.17, .155, .025, .025, .01, '#14121f'],                                                 // dot nose
+  [0, 1.09, .155, .16, .05, .01, '#14121f'], [-.08, 1.11, .155, .04, .04, .01, '#14121f'], [.08, 1.11, .155, .04, .04, .01, '#14121f'],  // big smile
+  [-.44, 1.14, 0, .50, .07, .07, '#ffffff'], [-.72, 1.14, 0, .06, .24, .07, '#e4f2ff'], [-.72, 1.14, 0, .16, .06, .07, '#e4f2ff'],   // left arm and cross
+  [.44, 1.14, 0, .50, .07, .07, '#ffffff'], [.72, 1.14, 0, .06, .24, .07, '#e4f2ff'], [.72, 1.14, 0, .16, .06, .07, '#e4f2ff'],      // right arm and cross
+  [0, 1.52, 0, .07, .34, .07, '#ffffff'], [0, 1.73, 0, .22, .06, .07, '#e4f2ff'], [0, 1.74, 0, .06, .18, .07, '#e4f2ff'],            // middle arm up
+  [-.15, 1.42, 0, .07, .18, .07, '#ffffff'], [-.23, 1.56, 0, .07, .18, .07, '#ffffff'], [-.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [-.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
+  [.15, 1.42, 0, .07, .18, .07, '#ffffff'], [.23, 1.56, 0, .07, .18, .07, '#ffffff'], [.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
 ];
 // KING CRAB PANTS: Mr. Crab Pants after 8 Sandstone — a gold crown with gems and a gold belt
 MODELS.kingcrab = MODELS.crab.map(p => p[6] === '#3a2c18' ? [...p.slice(0, 6), '#e8b923'] : p).concat([
