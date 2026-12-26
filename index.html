@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 46</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 47</p>
   </div>
 </div>
 
@@ -2197,7 +2197,11 @@ function grass(moved) {
   if (rng() < tune.rustleRate) {
     const spot = appearSpot();
     if (!spot) return;
-    state.pending = { t: tune.rustleTime, x: spot.x, z: spot.z, cell: at(tx, tz) };
+    // Asher found grass in the Deep Dark Forest rattling with nothing coming out: decide who is
+    // hiding BEFORE it rattles, and if nobody is, it doesn't rattle at all.
+    const who = roll(at(tx, tz));
+    if (!who) return;
+    state.pending = { t: tune.rustleTime, x: spot.x, z: spot.z, cell: at(tx, tz), who };
     shakeTile(tileOf(spot.x), tileOf(spot.z), 1);
     state.rustles++; events.push({ type: 'rustle', step: Math.round(state.t / STEP) });
   }
@@ -2251,8 +2255,8 @@ function roll(cell) {
   lastSeen = pickD.id;
   return pickD;
 }
-function spawnCreature(x, z, cell) {
-  let d = roll(cell);
+function spawnCreature(x, z, cell, who) {
+  let d = who || roll(cell);
   if (!d) return;                       // nothing lives in this cover yet
   // Asher: a 0.1% chance — 1 Mech in 1,000 is the Santa Mech. Catching him counts as a Mech,
   // and unlocks the Santa skin.
@@ -2303,7 +2307,7 @@ function updateCreature(dt) {
   if (state.pending) {
     state.pending.t -= dt;
     shakeTile(tileOf(state.pending.x), tileOf(state.pending.z), 1);
-    if (state.pending.t <= 0) { spawnCreature(state.pending.x, state.pending.z, state.pending.cell); state.pending = null; }
+    if (state.pending.t <= 0) { spawnCreature(state.pending.x, state.pending.z, state.pending.cell, state.pending.who); state.pending = null; }
   }
   if (!creature) return;
   creature.t += dt; creature.popT = Math.min(1, creature.popT + dt / 0.35);
