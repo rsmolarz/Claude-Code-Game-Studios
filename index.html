@@ -336,7 +336,7 @@
 </div>
 
 <div id="balls" class="hide">🟣 <b id="hBalls">10</b> &nbsp; 🟨 <b id="hSand">0</b> &nbsp; 💰 <b id="hCoins">0.00</b></div>
-<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/14</button>
+<button id="logBtn" class="hide">📕 Index <b id="hCaught">0</b>/15</button>
 <button id="carBtn" class="hide">🏎️</button>
 <button id="teamBtn" class="hide">🎒 Team</button>
 <canvas id="mini" class="hide" width="340" height="340"></canvas>
@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 49</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 50</p>
   </div>
 </div>
 
@@ -554,6 +554,7 @@ const TYPES = {
   cowboy:   { name:'Cowboy',     icon:'🤠', col:'#a0612b' },   // Asher, for Squid Guy Boss
   cow:      { name:'Cow',        icon:'🐄', col:'#6b4a2b' },   // Asher, for the Long Horned Bull
   ice:      { name:'Ice',        icon:'❄️', col:'#5aa9e6' },   // for Snowflake Man
+  sports:   { name:'Sports',     icon:'🏈', col:'#d4572a' },   // Riker, for the Football Monster
 };
 const ALL_TYPES = Object.keys(TYPES);
 // what to show for one Octomon: a list of type ids, or null when nobody has decided yet
@@ -614,15 +615,19 @@ const POOL = [
   // badge, fuzzy white face, red nose, red coat, black belt, blue trousers. Snowy Peaks.
   { id:'tin', pay:12,      name:'Tin Soldier',    sprite:'💂', types:['ice','fighting'],  rarity:'8/10',
     tiles:['Y'],             weight:10, hp:32, base:0.14 },
+  // FOOTBALL MONSTER — Asher's cousin Riker's idea (Dec 25): a not-realistic football player
+  // monster. Lives on the sidelines of the Sports Park.
+  { id:'football', pay:11, name:'Football Monster', sprite:'🏈', types:['sports','fighting'], rarity:'7/10',
+    tiles:['J'],             weight:20, hp:34, base:0.16, move:'tackle' },
 ];
 // Rage Monster Junior is designed but not findable yet, so he sits below the log as a promise
 // rather than an empty slot. Asher: every type EXCEPT Rage Power, until he takes the wristband.
 const COMING = [];   // Rage Monster Jr. used to wait here; he is in the game now
 // where each one lives, worked out from its encounter tiles
-const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West', Y:'Snowy Peaks' };
+const HOME = { H:'Grass Apocalypse', S:'Beach Layer', B:'Blocky Blocklands', F:'The Deep Dark Forest', X:'The Wild West', Y:'Snowy Peaks', J:'The Sports Park' };
 const homeOf = d => (d.tiles || []).length >= 4 ? 'Anywhere' : (d.tiles || []).map(t => HOME[t]).join(' and ');
 
-const LOG_SLOTS = 14;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull + Snowflake Man + Tin Soldier
+const LOG_SLOTS = 15;   // 8 + Rage Monster Jr. + Squid Guy Boss + The Bandit + Long Horned Bull + Snowflake Man + Tin Soldier
 const SAND_TO_EVOLVE = 8;   // eight, because Octomon
 
 // The balls. Asher played twice, said catching was too hard, and designed three better ones.
@@ -652,6 +657,7 @@ const REGIONS = {
   blocky: { name:'BLOCKY BLOCKLANDS',  hide:'B', icon:'🧱', at:[39 + 14, 39 + 14] },
   west:   { name:'THE WILD WEST',       hide:'X', icon:'🤠', at:[7, 38] },
   snow:   { name:'SNOWY PEAKS',         hide:'Y', icon:'❄️', at:[75, 38] },
+  sport:  { name:'THE SPORTS PARK',     hide:'J', icon:'🏈', at:[41, 12] },
   cross:  { name:'THE CROSSROADS',    hide:null },
 };
 // Skins. The first twelve are there from the start; the rest unlock as the Octo Log fills, one
@@ -714,13 +720,14 @@ const wx = tx => tx - N / 2 + 0.5;          // tile -> world
 const tileOf = v => Math.floor(v + N / 2);  // world -> tile
 const at = (tx, tz) => (tx < 0 || tz < 0 || tx >= N || tz >= N) ? 'T' : MAP[tz][tx];
 const SHOP = { x0:MX + 2, x1:MX + 5, z0:MZ - 5, z1:MZ - 2 };
-const START = { x: MX, z: MZ + 4 };              // on the path, just south of the crossroads
+const START = { x: MX, z: MZ + 4 };
+const FOOT = { x0: OX + 3, x1: OX + 23 }, SOC = { x0: OX + 30, x1: OX + 50 };   // the Sports Park's two fields              // on the path, just south of the crossroads
 // the Ranger Station, across the path from the shop
 const RANGER = { x0:MX - 6, x1:MX - 3, z0:MZ - 5, z1:MZ - 2 };
 // the Octomon Center: heals your team (Asher asked for one). South-east of the crossroads.
 const CENTER = { x0:MX + 2, x1:MX + 5, z0:MZ + 2, z1:MZ + 5 };
-const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q', 'O', 'C']);
-const HIDES = new Set(['H', 'F', 'S', 'B', 'X', 'Y']);
+const BLOCKED = new Set(['T', 'R', 'w', 'K', 'Q', 'O', 'C', 'U', 'V']);
+const HIDES = new Set(['H', 'F', 'S', 'B', 'X', 'Y', 'J']);
 // how far a tile is from the edge of the old world's square
 const edgeL = (x, z) => Math.min(x - OX, z - OZ, OX + L - 1 - x, OZ + L - 1 - z);
 
@@ -731,6 +738,7 @@ const onPathTile = (x, z) => x >= OX && x < OX + L && z >= OZ && z < OZ + L &&
 function regionOf(x, z) {
   if (x < OX) return 'west';
   if (x >= EX) return 'snow';
+  if (z < OZ) return 'sport';
   if (onPathTile(x, z)) return 'cross';
   return z < MZ - 1 ? (x < MX - 1 ? 'forest' : 'grass') : (x < MX - 1 ? 'beach' : 'blocky');
 }
@@ -834,6 +842,23 @@ function makeMap() {
     MAP[z][x] = c;
   }
   for (let z = MZ - 3; z <= MZ + 2; z++) for (let x = 72; x <= 78; x++) if (MAP[z][x] === 'T') MAP[z][x] = 'n';   // the Hypercar stop
+  // THE SPORTS PARK (Asher and Riker, Dec 25): north of the old world, where the sea was.
+  // A football field on the west side of the road and a soccer field on the east side, stands
+  // along the back, and long sideline grass in front of each field to hide in.
+  for (let z = 0; z < OZ; z++) for (let x = OX; x < OX + L; x++) {
+    let c = 'a';
+    if (z === 0 || x === OX || x === OX + L - 1) c = 'T';
+    else if (z <= 2) c = 'U';                                          // the stands
+    else if (z >= 3 && z <= 10) {
+      if (x >= FOOT.x0 && x <= FOOT.x1) c = (x - FOOT.x0 < 2 || FOOT.x1 - x < 2) ? 'E' : ((x - FOOT.x0) % 3 === 0 ? 'Z' : 'G');
+      if (x >= SOC.x0 && x <= SOC.x1) c = (x === SOC.x0 || x === SOC.x1 || z === 3 || z === 10 || x === (SOC.x0 + SOC.x1) / 2) ? 'Z' : 'G';
+    } else if (z === 11 || z === 12) {
+      if ((x >= FOOT.x0 + 1 && x <= FOOT.x1 - 1) || (x >= SOC.x0 + 1 && x <= SOC.x1 - 1)) c = 'J';   // sideline grass
+    }
+    if (x === MX - 1 || x === MX) c = z === 0 ? 'T' : 'p';            // the north road
+    MAP[z][x] = c;
+  }
+  for (let z = OZ; z <= OZ + 2; z++) { MAP[z][MX - 1] = 'p'; MAP[z][MX] = 'p'; }   // through the old north wall
 }
 
 const mat = () => new THREE.MeshLambertMaterial({ flatShading: true });
@@ -857,6 +882,7 @@ function buildWorld() {
     p:'#7a6a4e', K:'#8d7a4e', Q:'#6b5a3a', O:'#8d7a4e',  // the crossroads and the shop
     d:'#c9955b', X:'#b5844e', C:'#c9955b',             // the Wild West
     n:'#eef3f7', Y:'#dde7ef',                           // Snowy Peaks
+    a:'#4f9a44', G:'#3c9a3c', Z:'#f4f4f0', E:'#c0392b', U:'#8a8f99', V:'#8a8f99', J:'#3a8a3a',   // the Sports Park
   };
 
   // ground: one block per tile, top face at y = 0 (water and the path sit a little lower)
@@ -921,6 +947,43 @@ function buildWorld() {
     });
     worldGroup.add(cm);
   }
+  // THE SPORTS PARK: stands, football goalposts and soccer goals
+  {
+    const stands = [];
+    for (let z = 0; z < OZ; z++) for (let x = 0; x < N; x++) if (MAP[z][x] === 'U') stands.push([x, z]);
+    const sm = new THREE.InstancedMesh(box, mat(), stands.length * 2);
+    const seat = ['#d1302b', '#2a5fbf', '#e8b923', '#f4f4f0'];
+    stands.forEach(([x, z], k) => {
+      const h = z === 1 ? 1.5 : 0.8;                       // the back row is higher, like bleachers
+      dummy.rotation.set(0, 0, 0);
+      dummy.position.set(wx(x), h / 2, wx(z)); dummy.scale.set(1, h, 1); dummy.updateMatrix();
+      sm.setMatrixAt(k * 2, dummy.matrix); sm.setColorAt(k * 2, jitter('#8a8f99', 0.1));
+      dummy.position.set(wx(x), h + 0.08, wx(z)); dummy.scale.set(0.8, 0.16, 0.6); dummy.updateMatrix();
+      sm.setMatrixAt(k * 2 + 1, dummy.matrix); sm.setColorAt(k * 2 + 1, tmpColor.set(seat[(x + z) % 4]));
+    });
+    worldGroup.add(sm);
+    const post = (x, y, z, sx, sy, sz, col) => { const m = new THREE.Mesh(box, mat()); m.material.color.set(col);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz); worldGroup.add(m); };
+    const midZ = (wx(3) + wx(10)) / 2;
+    // football: yellow uprights at the back of each end zone
+    for (const tx of [FOOT.x0, FOOT.x1]) {
+      const x = wx(tx);
+      post(x, 0.9, midZ, 0.12, 1.8, 0.12, '#f2d21b');                 // the post
+      post(x, 1.8, midZ, 0.12, 0.12, 2.2, '#f2d21b');                 // the crossbar
+      post(x, 2.7, midZ - 1.05, 0.1, 1.8, 0.1, '#f2d21b');            // the uprights
+      post(x, 2.7, midZ + 1.05, 0.1, 1.8, 0.1, '#f2d21b');
+    }
+    // soccer: a white goal at each end, with a grey net
+    for (const [tx, back] of [[SOC.x0, -0.6], [SOC.x1, 0.6]]) {
+      const x = wx(tx);
+      post(x, 0.6, midZ - 1.4, 0.12, 1.2, 0.12, '#ffffff');
+      post(x, 0.6, midZ + 1.4, 0.12, 1.2, 0.12, '#ffffff');
+      post(x, 1.2, midZ, 0.12, 0.12, 2.92, '#ffffff');
+      post(x + back, 0.6, midZ, 0.04, 1.2, 2.8, '#c8ccd2');           // the net
+    }
+    const sportSign = emojiSprite('🏈', 1.5); sportSign.position.set(wx(MX - 2), 0, wx(OZ + 1)); worldGroup.add(sportSign);
+    const ball = emojiSprite('⚽', 0.7); ball.position.set(wx((SOC.x0 + SOC.x1) / 2), 0, midZ); worldGroup.add(ball);
+  }
   // a cowboy sign where the west road enters the Wild West
   const westSign = emojiSprite('🤠', 1.5); westSign.position.set(wx(OX - 1), 0, wx(MZ - 2)); worldGroup.add(westSign);
   // rolling tumbleweeds (Asher): balls of dry twigs that bounce across the Wild West in the wind
@@ -943,6 +1006,7 @@ function buildWorld() {
     B: { n:[2,3], h:[0.34,0.30], w:[0.34,0.16], c:['#8a7a66', '#6f6252'] },  // Blocky Lands
     X: { n:[2,3], h:[0.38,0.28], w:[0.30,0.14], c:['#9c6b35', '#7f5527'] },  // Wild West: dry tumbleweed brush
     Y: { n:[2,3], h:[0.36,0.28], w:[0.36,0.18], c:['#ffffff', '#d6e3ee'] },  // Snowy Peaks: snow drifts
+    J: { n:[3,4], h:[0.50,0.40], w:[0.14,0.08], c:['#5fb04f', '#3f8f37'] },  // Sports Park: long sideline grass
   };
   const blades = [];
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
@@ -1263,6 +1327,25 @@ MODELS.flake = [
   [.15, 1.42, 0, .07, .18, .07, '#ffffff'], [.23, 1.56, 0, .07, .18, .07, '#ffffff'], [.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
 ];
 // TIN SOLDIER, from the cousin's sparkly Christmas decoration
+// FOOTBALL MONSTER (Riker): a big green monster in a red helmet, shoulder pads and jersey, holding a football
+MODELS.football = [
+  [-.14, .06, .03, .17, .12, .24, '#111111'], [.14, .06, .03, .17, .12, .24, '#111111'],      // black cleats
+  [-.14, .30, 0, .17, .36, .18, '#f1f1ea'], [.14, .30, 0, .17, .36, .18, '#f1f1ea'],          // white pants
+  [-.225, .30, 0, .02, .36, .18, '#e3b33a'], [.225, .30, 0, .02, .36, .18, '#e3b33a'],        // gold stripes
+  [0, .72, 0, .52, .50, .32, '#c62828'],                                                       // red jersey
+  [-.03, .74, .165, .05, .28, .01, '#ffffff'], [.02, .85, .165, .05, .05, .01, '#ffffff'],    // a white number 1
+  [-.03, .61, .165, .14, .04, .01, '#ffffff'],
+  [0, 1.0, 0, .86, .14, .40, '#b71c1c'],                                                       // big shoulder pads
+  [-.39, .72, 0, .16, .40, .18, '#5cbf4a'], [.39, .72, 0, .16, .40, .18, '#5cbf4a'],          // green monster arms
+  [-.39, .50, .04, .18, .10, .14, '#e8e0c8'], [.39, .50, .04, .18, .10, .14, '#e8e0c8'],      // claws
+  [.40, .52, .20, .16, .14, .28, '#7a4a22'], [.40, .59, .20, .04, .01, .16, '#ffffff'],       // the football and its laces
+  [0, 1.30, 0, .40, .40, .38, '#c62828'], [0, 1.52, 0, .08, .04, .40, '#ffffff'],             // red helmet, white stripe
+  [0, 1.26, .17, .30, .24, .06, '#5cbf4a'],                                                    // green monster face
+  [-.08, 1.32, .205, .07, .06, .01, '#ffe23d'], [.08, 1.32, .205, .07, .06, .01, '#ffe23d'],  // yellow eyes
+  [0, 1.20, .205, .16, .04, .01, '#ffffff'],                                                   // teeth
+  [0, 1.26, .24, .34, .03, .02, '#9e9e9e'], [0, 1.16, .24, .34, .03, .02, '#9e9e9e'],         // face mask bars
+  [-.16, 1.21, .24, .03, .14, .02, '#9e9e9e'], [.16, 1.21, .24, .03, .14, .02, '#9e9e9e'],
+];
 MODELS.tin = [
   [-.11, .07, .02, .15, .14, .20, '#151515'], [.11, .07, .02, .15, .14, .20, '#151515'],      // black boots
   [-.11, .31, 0, .14, .34, .15, '#2a3fbf'], [.11, .31, 0, .14, .34, .15, '#2a3fbf'],          // blue trousers
@@ -1896,7 +1979,7 @@ const SHIFT_TIME = 300;   // seconds for the whole shift of 5. Asher: 5 minutes,
 let shiftLeft = 0;        // 0 = no shift running
 const clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const nextPay = () => RANGER_TOTALS[shiftSaved + 1] - RANGER_TOTALS[shiftSaved];
-const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest', X:'west', Y:'snow' };
+const HOME_REGION = { H:'grass', S:'beach', B:'blocky', F:'forest', X:'west', Y:'snow', J:'sport' };
 const RDOOR = { x: (wx(RANGER.x0) + wx(RANGER.x1)) / 2 + 1.2, z: (wx(RANGER.z0) + wx(RANGER.z1)) / 2 + 2.3 };
 let rangerCooldown = 0, job = null, offer = null, jobsDone = 0;
 function rangerDoor(dt) {
@@ -2747,6 +2830,14 @@ async function foeTurn() {
     events.push({ type: 'move', move: 'rampage' });
     busy = false; return refresh();
   }
+  // TACKLE (the Football Monster): he runs you down and you fumble one of your balls. Once per encounter.
+  if (foe.move === 'tackle' && !foe.usedMove && turns >= 2) {
+    foe.usedMove = true; quake();
+    const lost = takeBalls(1);
+    say('TACKLE! The Football Monster runs you down and you fumble ' + lost + ' ball!', true);
+    events.push({ type: 'move', move: 'tackle' });
+    busy = false; return refresh();
+  }
   // WRESTLING MOVES — Rage Monster picks a random one every turn.
   if (foe.move === 'wrestle') {
     const m = Math.floor(rng() * 3); quake();
@@ -2933,7 +3024,8 @@ function rollTumbleweeds(dt) {
 }
 // ---- THE MINI MAP: the whole world from above, with you, any wild Octomon and the buildings ----
 const MINI_COL = { p:'#c9b48a', g:'#62b552', f:'#2f6b34', s:'#ecd9a2', b:'#a3a294', H:'#3f8f37', F:'#1d4a22', S:'#d1b46e', B:'#7d7c70',
-  T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f', d:'#d6a565', X:'#a8743c', C:'#2f7a2c', n:'#f4f8fb', Y:'#cfdde8' };
+  T:'#183d1e', R:'#5d5d5d', w:'#3a8fd6', K:'#f2a63b', Q:'#7a5232', O:'#e04a3f', d:'#d6a565', X:'#a8743c', C:'#2f7a2c', n:'#f4f8fb', Y:'#cfdde8',
+  a:'#62b552', G:'#4caf50', Z:'#ffffff', E:'#c0392b', U:'#8a8f99', V:'#8a8f99', J:'#3f8f37' };
 let miniBase = null, miniT = 0;
 function drawMini(dt) {
   miniT -= dt; if (miniT > 0) return; miniT = 0.1;
