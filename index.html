@@ -449,7 +449,7 @@
     <p class="sub soonHead">Designed, but not in the game yet</p>
     <div id="soon" class="cards"></div>
     <button class="primary" id="logClose">Back to the world</button>
-    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 44</p>
+    <p class="sub" style="text-align:center;opacity:.6;margin:6px 0 0;">game version 45</p>
   </div>
 </div>
 
@@ -1258,6 +1258,13 @@ MODELS.flake = [
   [-.15, 1.42, 0, .07, .18, .07, '#ffffff'], [-.23, 1.56, 0, .07, .18, .07, '#ffffff'], [-.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [-.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
   [.15, 1.42, 0, .07, .18, .07, '#ffffff'], [.23, 1.56, 0, .07, .18, .07, '#ffffff'], [.27, 1.70, 0, .18, .06, .07, '#e4f2ff'], [.27, 1.70, 0, .06, .18, .07, '#e4f2ff'],
 ];
+// SHINY SNOWFLAKE MAN: his own shiny colours, since plain white can't change hue — icy blue head
+// and arms, a gold shirt and dark blue trousers
+MODELS.shiny_flake = MODELS.flake.map(p => {
+  const c = p[6], q = p.slice();
+  q[6] = c === '#ffffff' ? '#8fd3ff' : c === '#e4f2ff' ? '#c9ecff' : c === '#d1302b' ? '#e8b923' : c === '#2e8b3e' ? '#24408f' : c;
+  return q;
+});
 // KING CRAB PANTS: Mr. Crab Pants after 8 Sandstone — a gold crown with gems and a gold belt
 MODELS.kingcrab = MODELS.crab.map(p => p[6] === '#3a2c18' ? [...p.slice(0, 6), '#e8b923'] : p).concat([
   [0, 1.07, 0, .52, .10, .40, '#e8b923'],                                         // crown band
